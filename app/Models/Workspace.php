@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 // owner_user_id is changed only by the ownership transfer action.
+// help_slug, help_title and help_cache_version change only through the help center actions.
 #[Fillable(['name', 'slug', 'locale', 'timezone'])]
 class Workspace extends Model
 {
@@ -53,6 +54,31 @@ class Workspace extends Model
     public function deliveries(): HasMany
     {
         return $this->hasMany(Delivery::class);
+    }
+
+    public function docCollections(): HasMany
+    {
+        return $this->hasMany(DocCollection::class);
+    }
+
+    public function categories(): HasMany
+    {
+        return $this->hasMany(Category::class);
+    }
+
+    public function articles(): HasMany
+    {
+        return $this->hasMany(Article::class);
+    }
+
+    public function hasHelpCenter(): bool
+    {
+        return $this->help_slug !== null && $this->help_slug !== '';
+    }
+
+    public function helpTitle(): string
+    {
+        return $this->help_title ?: $this->name.' Help';
     }
 
     public function isOwner(User $user): bool
