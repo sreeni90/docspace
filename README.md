@@ -23,8 +23,6 @@ php artisan docspace:demo acme --help-slug=acme-help
 
 Adds an Installation collection with two guides and a Billing collection, publishes them, then saves a private draft edit ("Draft note") to the first guide. Open `/help/acme-help`, search for "draft note" (no result), publish the edit from the editor, search again, and vote on the guide. All demo content is synthetic.
 
-Screenshots are not included yet: the build environment had no browser.
-
 ### Limits in 0.1.0
 
 - One language per help center; no private collections for signed-in readers, version picker or external search engine.
@@ -34,6 +32,16 @@ Screenshots are not included yet: the build environment had no browser.
 ## What comes from the starter
 
 Accounts with email verification, workspaces with member, manager and owner roles, invitations, private files, an email outbox, a browser installer gated by a one-time secret, and portable `starter:backup` / `starter:restore` ZIPs. All of it runs on ordinary shared hosting.
+
+## Screenshots
+
+At 360 px, from the keyboard-only browser pass (more, and 1280 px versions, in [docs/screenshots](docs/screenshots/README.md)):
+
+<p>
+<img src="docs/screenshots/help-home-360.png" alt="Public help center at 360 px" width="200">
+<img src="docs/screenshots/help-article-360.png" alt="Help article with a long title at 360 px" width="200">
+<img src="docs/screenshots/library-360.png" alt="Library at 360 px" width="200">
+</p>
 
 ## Requirements
 

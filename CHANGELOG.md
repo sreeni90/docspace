@@ -11,3 +11,7 @@
 - Feedback: daily helpfulness counts per revision, one vote per visitor session, rate-limited; manager report of daily totals and low-rated versions.
 - `docspace:demo` command with synthetic content.
 - Security: safe Markdown (escaped raw HTML, URL scheme allowlist, symfony/html-sanitizer allowlist).
+- Browser pass for check S-T08 in GitHub Actions: headless Chrome at 360 px with long names, keyboard only, plus screenshots at 360 px and 1280 px.
+- Fixed: a field with help text kept only its error message for screen readers; it now announces both.
+- Fixed: a wrong current password in the change-password form also showed beside the profile form's password field; each form now keeps its own errors.
+- Fixed: on the Library page, an error in one form (a new article, collection or category, or an edit) showed under every Title field and refilled them all with the sent text. Each form now keeps its own errors and input, and an edit form with an error opens by itself.
