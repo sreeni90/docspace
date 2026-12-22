@@ -1,0 +1,142 @@
+{
+    "login": {
+        "emailField": "#field-email",
+        "email": "owner@example.org",
+        "password": "Browser-Check-Pass-9"
+    },
+    "guestPaths": [
+        "/",
+        "/login",
+        "/forgot-password",
+        "/help/northern-gardeners"
+    ],
+    "startPaths": [
+        "/dashboard",
+        "/w/{ws}/docs",
+        "/w/{ws}/docs/feedback",
+        "/profile",
+        "/workspaces/create",
+        "/operator"
+    ],
+    "exclude": [
+        "^/logout",
+        "/export",
+        "/download",
+        "\\.(png|svg|csv|zip|json|xml|txt)$",
+        "^/email/verify",
+        "^/reset-password",
+        "/files/\\d+$",
+        "sitemap"
+    ],
+    "maxPages": 40,
+    "errorForms": [
+        {
+            "name": "sign in with a wrong password",
+            "path": "/login",
+            "fields": {
+                "#field-email": "owner@example.org",
+                "#field-password": "Not-The-Password-1"
+            }
+        },
+        {
+            "name": "reset with an invalid email",
+            "path": "/forgot-password",
+            "removeRequired": true,
+            "fields": {
+                "#field-email": "not-an-email"
+            }
+        },
+        {
+            "name": "profile with an empty name",
+            "path": "/profile",
+            "signedIn": true,
+            "removeRequired": true,
+            "fields": {
+                "#field-name": ""
+            }
+        },
+        {
+            "name": "new password too short",
+            "path": "/profile",
+            "signedIn": true,
+            "removeRequired": true,
+            "fields": {
+                "#pw-current": "Not-The-Password-1",
+                "#field-password": "short",
+                "#field-password_confirmation": "other"
+            }
+        },
+        {
+            "name": "workspace name over 120 characters",
+            "path": "/workspaces/create",
+            "signedIn": true,
+            "removeRequired": true,
+            "fields": {
+                "#field-name": "A workspace name that keeps going well past the limit so the error message has to wrap neatly inside a narrow phone screen without any sideways scrolling"
+            }
+        },
+        {
+            "name": "new collection with an empty title",
+            "path": "/w/{ws}/docs",
+            "signedIn": true,
+            "removeRequired": true,
+            "fields": {
+                "#new-collection-title": ""
+            }
+        },
+        {
+            "name": "new article with an empty title",
+            "path": "/w/{ws}/docs",
+            "signedIn": true,
+            "removeRequired": true,
+            "fields": {
+                "#field-title": ""
+            }
+        }
+    ],
+    "keyScreens": [
+        {
+            "name": "help-home",
+            "match": "^/help/northern-gardeners$",
+            "label": "Public help center"
+        },
+        {
+            "name": "help-collection",
+            "match": "^/help/northern-gardeners/c/[^/]+$",
+            "label": "A collection"
+        },
+        {
+            "name": "help-article",
+            "match": "^/help/northern-gardeners/a/restoring[^/]*$",
+            "label": "An article with a long title"
+        },
+        {
+            "name": "library",
+            "match": "^/w/[^/]+/docs$",
+            "label": "Library"
+        },
+        {
+            "name": "editor",
+            "match": "^/w/[^/]+/articles/3$",
+            "label": "Article editor"
+        },
+        {
+            "name": "feedback",
+            "match": "^/w/[^/]+/docs/feedback$",
+            "label": "Reader feedback"
+        },
+        {
+            "name": "members",
+            "match": "^/w/[^/]+/members$",
+            "label": "Members"
+        },
+        {
+            "name": "library-error",
+            "match": "^/w/[^/]+/docs-error$",
+            "label": "Library with an empty article title"
+        }
+    ],
+    "guestCrawl": [
+        "^/help/"
+    ]
+}
