@@ -1,0 +1,134 @@
+<x-layouts.app title="Library">
+    <section aria-labelledby="help-center" class="card mb-6">
+        <h2 id="help-center" class="text-lg font-semibold">Public help center</h2>
+        @if ($workspace->hasHelpCenter())
+            <p class="mt-1 text-sm text-zinc-700 dark:text-zinc-300">Live at <a class="link break-all" href="{{ route('help.home', $workspace->help_slug) }}">{{ route('help.home', $workspace->help_slug) }}</a>. Visitors see published articles in public collections and categories only.</p>
+        @else
+            <p class="mt-1 text-sm text-zinc-700 dark:text-zinc-300">The help center is offline. {{ $canManage ? 'Choose an address to publish it.' : 'A manager can choose an address to publish it.' }}</p>
+        @endif
+        @if ($canManage)
+            <form method="POST" action="{{ route('docs.settings', $workspace->slug) }}" class="mt-4 grid gap-x-4 sm:grid-cols-2">
+                @csrf @method('PUT')
+                <x-field name="help_slug" label="Help center address" :value="$workspace->help_slug" help="Lowercase letters, numbers and dashes. Leave empty to take the help center offline." maxlength="64" />
+                <x-field name="help_title" label="Help center title" :value="$workspace->help_title" :help="'Shown to visitors. Defaults to '.$workspace->name.' Help.'" maxlength="120" />
+                <div><button class="btn-secondary">Save help center</button></div>
+            </form>
+        @endif
+    </section>
+
+    @if ($writableCategories->isNotEmpty())
+        <section aria-labelledby="new-article" class="card mb-6">
+            <h2 id="new-article" class="text-lg font-semibold">Start an article</h2>
+            <p class="mt-1 text-sm text-zinc-700 dark:text-zinc-300">New articles are private drafts until a manager publishes them.</p>
+            <form method="POST" action="{{ route('docs.articles.store', $workspace->slug) }}" class="mt-4 grid gap-x-4 sm:grid-cols-2">
+                @csrf
+                <x-field name="title" label="Title" maxlength="160" required />
+                <div class="mb-4">
+                    <label for="field-category_id" class="block text-sm font-medium">Category</label>
+                    <select id="field-category_id" name="category_id" class="field-input" required>
+                        @foreach ($writableCategories as $category)
+                            <option value="{{ $category->id }}" @selected(old('category_id') == $category->id)>{{ $category->collection->title }} › {{ $category->title }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div><button class="btn-primary">Start draft</button></div>
+            </form>
+        </section>
+    @endif
+
+    <h2 class="mb-3 text-lg font-semibold">Collections</h2>
+    @forelse ($collections as $collection)
+        <section class="card mb-4" aria-labelledby="collection-{{ $collection->id }}">
+            <div class="flex flex-wrap items-baseline gap-2">
+                <h3 id="collection-{{ $collection->id }}" class="text-base font-semibold break-words">{{ $collection->title }}</h3>
+                <span class="text-sm text-zinc-600 dark:text-zinc-400">
+                    {{ $collection->isArchived() ? 'Archived' : ucfirst($collection->visibility) }} · position {{ $collection->position }} · /c/{{ $collection->slug }}
+                </span>
+            </div>
+            @if ($collection->description)
+                <p class="mt-1 text-sm text-zinc-700 dark:text-zinc-300">{{ $collection->description }}</p>
+            @endif
+
+            @forelse ($collection->categories as $category)
+                <div class="mt-4">
+                    <h4 class="font-medium break-words">{{ $category->title }} <span class="text-sm font-normal text-zinc-600 dark:text-zinc-400">{{ ucfirst($category->visibility) }} · position {{ $category->position }}</span></h4>
+                    @if ($category->articles->isEmpty())
+                        <p class="text-sm text-zinc-600 dark:text-zinc-400">No articles yet.</p>
+                    @else
+                        <ul class="mt-1 divide-y divide-zinc-200 dark:divide-zinc-700">
+                            @foreach ($category->articles as $article)
+                                <li class="flex flex-wrap items-baseline justify-between gap-2 py-2">
+                                    <a class="link break-words" href="{{ route('docs.articles.edit', [$workspace->slug, $article->id]) }}">{{ $article->draftRevision?->title }}</a>
+                                    <span class="text-sm text-zinc-600 dark:text-zinc-400">{{ $article->stateLabel() }}</span>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+                    @if ($canManage)
+                        <details class="mt-2">
+                            <summary class="cursor-pointer text-sm link">Edit category</summary>
+                            <form method="POST" action="{{ route('docs.categories.update', [$workspace->slug, $category->id]) }}" class="mt-2 grid gap-x-4 sm:grid-cols-2">
+                                @csrf @method('PUT')
+                                <x-field name="title" label="Title" :value="$category->title" :id="'cat-title-'.$category->id" required maxlength="120" />
+                                <x-field name="slug" label="Slug" :value="$category->slug" :id="'cat-slug-'.$category->id" maxlength="80" />
+                                <x-field name="position" label="Position" type="number" min="0" :value="$category->position" :id="'cat-position-'.$category->id" />
+                                @include('docs.partials.visibility', ['id' => 'cat-visibility-'.$category->id, 'value' => $category->visibility])
+                                <div><button class="btn-secondary">Save category</button></div>
+                            </form>
+                        </details>
+                    @endif
+                </div>
+            @empty
+                <p class="mt-3 text-sm text-zinc-600 dark:text-zinc-400">No categories yet.</p>
+            @endforelse
+
+            @if ($canManage)
+                <div class="mt-4 grid gap-4 border-t border-zinc-200 pt-4 dark:border-zinc-700 lg:grid-cols-2">
+                    <details>
+                        <summary class="cursor-pointer text-sm link">Add a category</summary>
+                        <form method="POST" action="{{ route('docs.categories.store', [$workspace->slug, $collection->id]) }}" class="mt-2">
+                            @csrf
+                            <x-field name="title" label="Title" :id="'new-cat-title-'.$collection->id" required maxlength="120" />
+                            <x-field name="position" label="Position" type="number" min="0" value="0" :id="'new-cat-position-'.$collection->id" />
+                            @include('docs.partials.visibility', ['id' => 'new-cat-visibility-'.$collection->id, 'value' => 'public'])
+                            <button class="btn-secondary">Add category</button>
+                        </form>
+                    </details>
+                    <details>
+                        <summary class="cursor-pointer text-sm link">Edit or archive collection</summary>
+                        <form method="POST" action="{{ route('docs.collections.update', [$workspace->slug, $collection->id]) }}" class="mt-2">
+                            @csrf @method('PUT')
+                            <x-field name="title" label="Title" :value="$collection->title" :id="'col-title-'.$collection->id" required maxlength="120" />
+                            <x-field name="slug" label="Slug" :value="$collection->slug" :id="'col-slug-'.$collection->id" maxlength="80" />
+                            <x-field name="description" label="Description" :value="$collection->description" :id="'col-description-'.$collection->id" maxlength="300" />
+                            <x-field name="position" label="Position" type="number" min="0" :value="$collection->position" :id="'col-position-'.$collection->id" />
+                            @include('docs.partials.visibility', ['id' => 'col-visibility-'.$collection->id, 'value' => $collection->visibility])
+                            <button class="btn-secondary">Save collection</button>
+                        </form>
+                        <form method="POST" action="{{ route('docs.collections.archive', [$workspace->slug, $collection->id]) }}" class="mt-3">
+                            @csrf
+                            <input type="hidden" name="archived" value="{{ $collection->isArchived() ? 0 : 1 }}">
+                            <button class="{{ $collection->isArchived() ? 'btn-secondary' : 'btn-danger' }}">{{ $collection->isArchived() ? 'Restore collection' : 'Archive collection' }}</button>
+                        </form>
+                    </details>
+                </div>
+            @endif
+        </section>
+    @empty
+        <p class="mb-4 text-zinc-700 dark:text-zinc-300">No collections yet. {{ $canManage ? 'Create one below, then add a category.' : 'Ask a manager to create one.' }}</p>
+    @endforelse
+
+    @if ($canManage)
+        <section aria-labelledby="new-collection" class="card">
+            <h2 id="new-collection" class="text-lg font-semibold">New collection</h2>
+            <form method="POST" action="{{ route('docs.collections.store', $workspace->slug) }}" class="mt-4 grid gap-x-4 sm:grid-cols-2">
+                @csrf
+                <x-field name="title" label="Title" id="new-collection-title" required maxlength="120" />
+                <x-field name="description" label="Description" id="new-collection-description" maxlength="300" />
+                <x-field name="position" label="Position" type="number" min="0" value="0" id="new-collection-position" />
+                @include('docs.partials.visibility', ['id' => 'new-collection-visibility', 'value' => 'public'])
+                <div><button class="btn-primary">Create collection</button></div>
+            </form>
+        </section>
+    @endif
+</x-layouts.app>

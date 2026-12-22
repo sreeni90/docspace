@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureInstalled;
 use App\Http\Middleware\EnsureOperator;
+use App\Http\Middleware\HelpCenterHeaders;
 use App\Http\Middleware\RequireRecentPassword;
 use App\Http\Middleware\ResolveWorkspace;
 use App\Http\Middleware\SecurityHeaders;
@@ -22,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'workspace' => ResolveWorkspace::class,
             'operator' => EnsureOperator::class,
             'recent.password' => RequireRecentPassword::class,
+            'help.headers' => HelpCenterHeaders::class,
         ]);
         $middleware->redirectGuestsTo(fn () => route('login'));
         $middleware->redirectUsersTo(fn () => route('dashboard'));

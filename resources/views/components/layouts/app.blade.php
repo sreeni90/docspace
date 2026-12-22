@@ -6,9 +6,11 @@
     $links = [];
     if ($workspace) {
         $links[] = ['Overview', route('workspaces.show', $workspace->slug), request()->routeIs('workspaces.show')];
+        $links[] = ['Docs', route('docs.library', $workspace->slug), request()->routeIs('docs.library', 'docs.articles.*')];
         $links[] = ['Members', route('workspaces.members', $workspace->slug), request()->routeIs('workspaces.members')];
         $links[] = ['Files', route('files.index', $workspace->slug), request()->routeIs('files.*')];
         if ($role && $role->atLeast(\App\Enums\Role::Manager)) {
+            $links[] = ['Feedback', route('docs.feedback', $workspace->slug), request()->routeIs('docs.feedback')];
             $links[] = ['Activity', route('activity.index', $workspace->slug), request()->routeIs('activity.*')];
             $links[] = ['Settings', route('workspaces.settings', $workspace->slug), request()->routeIs('workspaces.settings')];
         }

@@ -9,6 +9,11 @@ use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeliveryController;
+use App\Http\Controllers\Docs\ArticleController;
+use App\Http\Controllers\Docs\CollectionController;
+use App\Http\Controllers\Docs\FeedbackController;
+use App\Http\Controllers\Docs\LibraryController;
+use App\Http\Controllers\Help\HelpController;
 use App\Http\Controllers\InstallController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\MembersController;
@@ -21,6 +26,16 @@ use Illuminate\Support\Facades\Route;
 
 // Public pages
 Route::view('/', 'public.home')->name('home');
+
+// Public help centers. Only published revisions in visible collections and categories are reachable.
+Route::prefix('help/{site}')->where(['site' => '[a-z0-9-]+'])->middleware('help.headers')->name('help.')->group(function () {
+    Route::get('/', [HelpController::class, 'home'])->name('home');
+    Route::get('/search', [HelpController::class, 'search'])->middleware('throttle:help-search')->name('search');
+    Route::get('/sitemap.xml', [HelpController::class, 'sitemap'])->name('sitemap');
+    Route::get('/c/{collection}', [HelpController::class, 'collection'])->name('collection');
+    Route::get('/a/{slug}', [HelpController::class, 'article'])->name('article');
+    Route::post('/a/{slug}/vote', [HelpController::class, 'vote'])->middleware('throttle:help-vote')->name('vote');
+});
 
 // Installer: closed until a setup secret exists, closed for good after setup.
 Route::prefix('install')->name('install.')->group(function () {
@@ -93,5 +108,24 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/activity/export', [ActivityController::class, 'export'])->name('activity.export');
 
         Route::post('/deliveries/{delivery}/retry', [DeliveryController::class, 'retry'])->whereNumber('delivery')->name('deliveries.retry');
+
+        // DocSpace: writers are members; managers publish and organize.
+        Route::get('/docs', [LibraryController::class, 'index'])->name('docs.library');
+        Route::put('/docs/settings', [LibraryController::class, 'settings'])->name('docs.settings');
+        Route::get('/docs/feedback', FeedbackController::class)->name('docs.feedback');
+        Route::post('/collections', [CollectionController::class, 'store'])->name('docs.collections.store');
+        Route::put('/collections/{collection}', [CollectionController::class, 'update'])->whereNumber('collection')->name('docs.collections.update');
+        Route::post('/collections/{collection}/archive', [CollectionController::class, 'archive'])->whereNumber('collection')->name('docs.collections.archive');
+        Route::post('/collections/{collection}/categories', [CollectionController::class, 'storeCategory'])->whereNumber('collection')->name('docs.categories.store');
+        Route::put('/categories/{category}', [CollectionController::class, 'updateCategory'])->whereNumber('category')->name('docs.categories.update');
+        Route::post('/articles', [ArticleController::class, 'store'])->name('docs.articles.store');
+        Route::prefix('articles/{article}')->whereNumber('article')->name('docs.articles.')->group(function () {
+            Route::get('/', [ArticleController::class, 'edit'])->name('edit');
+            Route::put('/draft', [ArticleController::class, 'saveDraft'])->name('draft');
+            Route::post('/preview', [ArticleController::class, 'preview'])->name('preview');
+            Route::post('/publish', [ArticleController::class, 'publish'])->name('publish');
+            Route::post('/archive', [ArticleController::class, 'archive'])->name('archive');
+            Route::put('/placement', [ArticleController::class, 'place'])->name('place');
+        });
     });
 });
