@@ -52,6 +52,11 @@ class Article extends Model
         return $this->hasMany(ArticleRecovery::class)->latest('id');
     }
 
+    public function feedback(): HasMany
+    {
+        return $this->hasMany(ArticleFeedback::class);
+    }
+
     public function draftRevision(): BelongsTo
     {
         return $this->belongsTo(ArticleRevision::class, 'draft_revision_id');
