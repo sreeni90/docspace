@@ -25,7 +25,8 @@ class ArticleController extends Controller
     {
         $workspace = $current->workspace;
         $this->authorize('docs.write', $workspace);
-        $data = $request->validate([
+        // Own error bag: the library page has other forms with a title field.
+        $data = $request->validateWithBag('newArticle', [
             'category_id' => ['required', 'integer'],
             'title' => ['required', 'string', 'max:160'],
         ]);
@@ -34,7 +35,7 @@ class ArticleController extends Controller
         $category = $workspace->categories()->whereKey($data['category_id'])
             ->whereHas('collection', fn ($q) => $q->whereNull('archived_at'))->first();
         if (! $category) {
-            return back()->withErrors(['category_id' => 'Choose a category in an active collection.'])->withInput()->setStatusCode(303);
+            return back()->withErrors(['category_id' => 'Choose a category in an active collection.'], 'newArticle')->withInput()->setStatusCode(303);
         }
 
         $article = $create->handle($request->user(), $workspace, $category, $data['title']);

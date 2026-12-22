@@ -59,7 +59,7 @@ class DocsIsolationTest extends TestCase
         // My own article cannot be moved into their category, and I cannot write into it.
         $mineArticle = $this->draftArticle($mine, $myCategory, 'Mine', 'Mine');
         $this->put(route('docs.articles.place', [$mine->slug, $mineArticle->id]), ['category_id' => $category->id, 'position' => 1])->assertSessionHasErrors('category_id');
-        $this->post(route('docs.articles.store', $mine->slug), ['category_id' => $category->id, 'title' => 'Sneaky'])->assertSessionHasErrors('category_id');
+        $this->post(route('docs.articles.store', $mine->slug), ['category_id' => $category->id, 'title' => 'Sneaky'])->assertSessionHasErrorsIn('newArticle', 'category_id');
         $this->assertSame($myCategory->id, $mineArticle->fresh()->category_id);
         $this->assertSame(0, Article::query()->where('category_id', $category->id)->whereKeyNot($article->id)->count());
 

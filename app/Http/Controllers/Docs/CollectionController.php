@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Support\CurrentWorkspace;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 /** Managers organize navigation: collections, categories, positions and visibility. */
 class CollectionController extends Controller
@@ -26,7 +27,7 @@ class CollectionController extends Controller
     public function store(Request $request, CurrentWorkspace $current, SaveCollection $save): RedirectResponse
     {
         $this->authorize('docs.library', $current->workspace);
-        $save->handle($request->user(), $current->workspace, $request->validate($this->rules(true)));
+        $this->inBag('newCollection', fn () => $save->handle($request->user(), $current->workspace, $request->validate($this->rules(true))));
 
         return $this->back($current, 'Collection created.');
     }
@@ -35,7 +36,7 @@ class CollectionController extends Controller
     {
         $record = $current->workspace->docCollections()->whereKey($collection)->firstOrFail();
         $this->authorize('docs.library', $current->workspace);
-        $save->handle($request->user(), $current->workspace, $request->validate($this->rules(true)), $record);
+        $this->inBag('collection'.$record->id, fn () => $save->handle($request->user(), $current->workspace, $request->validate($this->rules(true)), $record));
 
         return $this->back($current, 'Collection saved.');
     }
@@ -54,7 +55,7 @@ class CollectionController extends Controller
     {
         $record = $current->workspace->docCollections()->whereKey($collection)->firstOrFail();
         $this->authorize('docs.library', $current->workspace);
-        $save->handle($request->user(), $current->workspace, $record, $request->validate($this->rules(false)));
+        $this->inBag('newCategory'.$record->id, fn () => $save->handle($request->user(), $current->workspace, $record, $request->validate($this->rules(false))));
 
         return $this->back($current, 'Category created.');
     }
@@ -63,9 +64,23 @@ class CollectionController extends Controller
     {
         $record = $current->workspace->categories()->whereKey($category)->with('collection')->firstOrFail();
         $this->authorize('docs.library', $current->workspace);
-        $save->handle($request->user(), $current->workspace, $record->collection, $request->validate($this->rules(false)), $record);
+        $this->inBag('category'.$record->id, fn () => $save->handle($request->user(), $current->workspace, $record->collection, $request->validate($this->rules(false)), $record));
 
         return $this->back($current, 'Category saved.');
+    }
+
+    /**
+     * The library page holds many small forms with the same field names. Each
+     * keeps its errors in its own bag, so a message shows only in the form
+     * that was sent.
+     */
+    private function inBag(string $bag, callable $work): mixed
+    {
+        try {
+            return $work();
+        } catch (ValidationException $e) {
+            throw $e->errorBag($bag);
+        }
     }
 
     private function back(CurrentWorkspace $current, string $status): RedirectResponse

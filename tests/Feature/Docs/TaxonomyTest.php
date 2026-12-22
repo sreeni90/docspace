@@ -135,4 +135,25 @@ class TaxonomyTest extends TestCase
         $this->get(route('help.home', 'acme-docs'))->assertNotFound();
         $this->assertSame('taken-help', $other->fresh()->help_slug);
     }
+
+    public function test_a_library_form_error_shows_only_in_the_form_that_was_sent(): void
+    {
+        $workspace = $this->helpCenter();
+        $manager = $this->memberOf($workspace, Role::Manager);
+        $this->actingAs($manager)->post(route('docs.collections.store', $workspace->slug), ['title' => 'Installation', 'visibility' => 'public'])->assertStatus(303);
+        $collection = DocCollection::query()->sole();
+        $this->post(route('docs.categories.store', [$workspace->slug, $collection->id]), ['title' => 'Requirements', 'visibility' => 'public'])->assertStatus(303);
+        $category = Category::query()->sole();
+
+        $html = $this->from(route('docs.library', $workspace->slug))->followingRedirects()
+            ->put(route('docs.categories.update', [$workspace->slug, $category->id]), ['title' => '', 'visibility' => 'public'])
+            ->assertOk()->getContent();
+
+        // The category's own form shows the error and stays open; the other title fields do not.
+        $this->assertStringContainsString('id="cat-title-'.$category->id.'-error"', $html);
+        $this->assertSame(1, substr_count($html, 'aria-invalid="true"'));
+        $this->assertMatchesRegularExpression('/<details class="mt-2"\s+open\s*>\s*<summary[^>]*>Edit category/', $html);
+        // Other forms keep their saved values instead of the sent input.
+        $this->assertMatchesRegularExpression('/id="col-title-'.$collection->id.'"[^>]*value="Installation"/s', $html);
+    }
 }

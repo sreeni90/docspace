@@ -24,7 +24,7 @@ class EditorTest extends TestCase
         $archivedCollection->forceFill(['archived_at' => now()])->save();
         $member = $this->memberOf($workspace);
 
-        $this->actingAs($member)->post(route('docs.articles.store', $workspace->slug), ['category_id' => $archived->id, 'title' => 'X'])->assertSessionHasErrors('category_id');
+        $this->actingAs($member)->post(route('docs.articles.store', $workspace->slug), ['category_id' => $archived->id, 'title' => 'X'])->assertSessionHasErrorsIn('newArticle', 'category_id');
         $this->post(route('docs.articles.store', $workspace->slug), ['category_id' => $active->id, 'title' => 'Install on shared hosting'])->assertStatus(303);
 
         $article = Article::query()->sole();

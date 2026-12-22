@@ -22,7 +22,7 @@
             <p class="mt-1 text-sm text-zinc-700 dark:text-zinc-300">New articles are private drafts until a manager publishes them.</p>
             <form method="POST" action="{{ route('docs.articles.store', $workspace->slug) }}" class="mt-4 grid gap-x-4 sm:grid-cols-2">
                 @csrf
-                <x-field name="title" label="Title" maxlength="160" required />
+                <x-field name="title" label="Title" maxlength="160" required bag="newArticle" />
                 <div class="mb-4">
                     <label for="field-category_id" class="block text-sm font-medium">Category</label>
                     <select id="field-category_id" name="category_id" class="field-input" required>
@@ -65,13 +65,13 @@
                         </ul>
                     @endif
                     @if ($canManage)
-                        <details class="mt-2">
+                        <details class="mt-2" @if ($errors->getBag('category'.$category->id)->any()) open @endif>
                             <summary class="cursor-pointer text-sm link">Edit category</summary>
                             <form method="POST" action="{{ route('docs.categories.update', [$workspace->slug, $category->id]) }}" class="mt-2 grid gap-x-4 sm:grid-cols-2">
                                 @csrf @method('PUT')
-                                <x-field name="title" label="Title" :value="$category->title" :id="'cat-title-'.$category->id" required maxlength="120" />
-                                <x-field name="slug" label="Slug" :value="$category->slug" :id="'cat-slug-'.$category->id" maxlength="80" />
-                                <x-field name="position" label="Position" type="number" min="0" :value="$category->position" :id="'cat-position-'.$category->id" />
+                                <x-field name="title" label="Title" :value="$category->title" :id="'cat-title-'.$category->id" :bag="'category'.$category->id" required maxlength="120" />
+                                <x-field name="slug" label="Slug" :value="$category->slug" :id="'cat-slug-'.$category->id" :bag="'category'.$category->id" maxlength="80" />
+                                <x-field name="position" label="Position" type="number" min="0" :value="$category->position" :id="'cat-position-'.$category->id" :bag="'category'.$category->id" />
                                 @include('docs.partials.visibility', ['id' => 'cat-visibility-'.$category->id, 'value' => $category->visibility])
                                 <div><button class="btn-secondary">Save category</button></div>
                             </form>
@@ -84,24 +84,24 @@
 
             @if ($canManage)
                 <div class="mt-4 grid gap-4 border-t border-zinc-200 pt-4 dark:border-zinc-700 lg:grid-cols-2">
-                    <details>
+                    <details @if ($errors->getBag('newCategory'.$collection->id)->any()) open @endif>
                         <summary class="cursor-pointer text-sm link">Add a category</summary>
                         <form method="POST" action="{{ route('docs.categories.store', [$workspace->slug, $collection->id]) }}" class="mt-2">
                             @csrf
-                            <x-field name="title" label="Title" :id="'new-cat-title-'.$collection->id" required maxlength="120" />
-                            <x-field name="position" label="Position" type="number" min="0" value="0" :id="'new-cat-position-'.$collection->id" />
+                            <x-field name="title" label="Title" :id="'new-cat-title-'.$collection->id" :bag="'newCategory'.$collection->id" required maxlength="120" />
+                            <x-field name="position" label="Position" type="number" min="0" value="0" :id="'new-cat-position-'.$collection->id" :bag="'newCategory'.$collection->id" />
                             @include('docs.partials.visibility', ['id' => 'new-cat-visibility-'.$collection->id, 'value' => 'public'])
                             <button class="btn-secondary">Add category</button>
                         </form>
                     </details>
-                    <details>
+                    <details @if ($errors->getBag('collection'.$collection->id)->any()) open @endif>
                         <summary class="cursor-pointer text-sm link">Edit or archive collection</summary>
                         <form method="POST" action="{{ route('docs.collections.update', [$workspace->slug, $collection->id]) }}" class="mt-2">
                             @csrf @method('PUT')
-                            <x-field name="title" label="Title" :value="$collection->title" :id="'col-title-'.$collection->id" required maxlength="120" />
-                            <x-field name="slug" label="Slug" :value="$collection->slug" :id="'col-slug-'.$collection->id" maxlength="80" />
-                            <x-field name="description" label="Description" :value="$collection->description" :id="'col-description-'.$collection->id" maxlength="300" />
-                            <x-field name="position" label="Position" type="number" min="0" :value="$collection->position" :id="'col-position-'.$collection->id" />
+                            <x-field name="title" label="Title" :value="$collection->title" :id="'col-title-'.$collection->id" :bag="'collection'.$collection->id" required maxlength="120" />
+                            <x-field name="slug" label="Slug" :value="$collection->slug" :id="'col-slug-'.$collection->id" :bag="'collection'.$collection->id" maxlength="80" />
+                            <x-field name="description" label="Description" :value="$collection->description" :id="'col-description-'.$collection->id" :bag="'collection'.$collection->id" maxlength="300" />
+                            <x-field name="position" label="Position" type="number" min="0" :value="$collection->position" :id="'col-position-'.$collection->id" :bag="'collection'.$collection->id" />
                             @include('docs.partials.visibility', ['id' => 'col-visibility-'.$collection->id, 'value' => $collection->visibility])
                             <button class="btn-secondary">Save collection</button>
                         </form>
@@ -123,9 +123,9 @@
             <h2 id="new-collection" class="text-lg font-semibold">New collection</h2>
             <form method="POST" action="{{ route('docs.collections.store', $workspace->slug) }}" class="mt-4 grid gap-x-4 sm:grid-cols-2">
                 @csrf
-                <x-field name="title" label="Title" id="new-collection-title" required maxlength="120" />
-                <x-field name="description" label="Description" id="new-collection-description" maxlength="300" />
-                <x-field name="position" label="Position" type="number" min="0" value="0" id="new-collection-position" />
+                <x-field name="title" label="Title" id="new-collection-title" bag="newCollection" required maxlength="120" />
+                <x-field name="description" label="Description" id="new-collection-description" bag="newCollection" maxlength="300" />
+                <x-field name="position" label="Position" type="number" min="0" value="0" id="new-collection-position" bag="newCollection" />
                 @include('docs.partials.visibility', ['id' => 'new-collection-visibility', 'value' => 'public'])
                 <div><button class="btn-primary">Create collection</button></div>
             </form>
