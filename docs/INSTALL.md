@@ -46,6 +46,8 @@ php artisan starter:install
 - Sign in, open the workspace, upload a small text file and download it again.
 - Open **Installation** and send a test email. Check that it arrived.
 - Open a file's download link in a private window: it must ask you to sign in.
+- Open **Docs**, set a help center address, create a collection, a category and an article, then publish it. In a private window, open `/help/<address>`, search for a word from the article and vote on it.
+- Edit the article again without publishing. The public page and search must still show the old text.
 
 ## After install
 

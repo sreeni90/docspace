@@ -2,14 +2,15 @@
     "$schema": "https://getcomposer.org/schema.json",
     "name": "sreeni90/docspace",
     "type": "project",
-    "description": "DocSpace, a self-hosted Laravel application.",
+    "description": "DocSpace: a self-hosted, searchable help center and knowledge base on Laravel. Draft and publish revisions, safe Markdown, scoped search and helpfulness votes.",
     "keywords": [
         "laravel",
         "livewire",
-        "saas",
-        "self-hosted",
-        "starter",
-        "multi-tenant"
+        "knowledge-base",
+        "help-center",
+        "documentation",
+        "markdown",
+        "self-hosted"
     ],
     "homepage": "https://github.com/sreeni90/docspace",
     "license": "MIT",

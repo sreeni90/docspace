@@ -54,3 +54,21 @@ Registration never grants a membership. Invitations are accepted once, by POST, 
 3. Put routes inside the `w/{ws}` group and load records through the workspace.
 4. Add feature tests for the happy path, a role that is refused (403) and a cross-workspace replay (404).
 5. Add new tables to the isolation test and check that `starter:backup` picks them up (it backs up every table that is not a framework table).
+
+## DocSpace
+
+| Piece | Where |
+| --- | --- |
+| Tables | `collections`, `categories`, `articles`, `article_revisions`, `article_recoveries`, `article_feedback`, `search_misses`; `workspaces.help_slug`, `help_title`, `help_cache_version` |
+| Abilities | `docs.write` (member), `docs.publish`, `docs.library`, `docs.feedback` (manager) in `DocSpaceServiceProvider` |
+| Use cases | `app/Actions/Docs`: `CreateArticle`, `SaveDraft`, `PublishRevision`, `PlaceArticle`, `SaveCollection`, `SaveCategory`, `RecordVote` |
+| Rendering | `App\Support\Docs\MarkdownRenderer`, the only path from Markdown to HTML (preview and publication) |
+| Public read model | `App\Support\Docs\HelpCenter` with `HelpCache` |
+
+**Two pointers.** An article has `draft_revision_id` and `published_revision_id`. Revisions are immutable rows numbered per article; `(article_id, version)` is unique. Saving locks the article row and checks the version the editor loaded, so concurrent saves produce one winner and one recovery copy (tested with two processes on MariaDB).
+
+**One visibility rule.** `Article::scopePubliclyVisible()` requires a published article with a published revision in a public category of a public, unarchived collection in that help center. Reader pages, navigation, search, the sitemap and voting all use it, and they read only the published revision.
+
+**Cache.** Public pages are cached under `help_cache_version`. Publishing, archiving, moving, visibility changes and help center settings bump it, so every cached page, navigation tree and sitemap expires together.
+
+**Safe Markdown.** CommonMark escapes raw HTML and drops unsafe links; a listener assigns unique heading ids and builds the table of contents from the parsed tree; `symfony/html-sanitizer` then allows only listed elements, attributes and URL schemes (`http`, `https`, `mailto`, relative). Public pages also send a nonce-based content security policy.

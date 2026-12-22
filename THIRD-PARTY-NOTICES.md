@@ -2,7 +2,7 @@
 
 This project's own code is under the MIT license in [LICENSE](LICENSE). The release ZIP also contains the production dependencies below, each under its own license. Their license files are kept inside `vendor/`. The compiled stylesheet includes Tailwind CSS (MIT).
 
-Generated with `composer licenses --no-dev` for starter 0.1.0. Regenerate it when dependencies change.
+Generated with `composer licenses --no-dev` for DocSpace 0.1.0 (starter 0.1.0). Regenerate it when dependencies change.
 
 | Package | Version | License |
 | --- | --- | --- |
@@ -31,10 +31,11 @@ Generated with `composer licenses --no-dev` for starter 0.1.0. Regenerate it whe
 | league/uri | 7.10.1 | MIT |
 | league/uri-interfaces | 7.10.1 | MIT |
 | livewire/livewire | v4.4.13 | MIT |
+| masterminds/html5 | 2.13.0 | MIT |
 | monolog/monolog | 3.14.0 | MIT |
 | nesbot/carbon | 3.16.1 | MIT |
-| nette/schema | v1.4.0 | BSD-3-Clause or GPL-2.0-only or GPL-3.0-only |
-| nette/utils | v4.1.6 | BSD-3-Clause or GPL-2.0-only or GPL-3.0-only |
+| nette/schema | v1.4.0 | BSD-3-Clause, GPL-2.0-only, GPL-3.0-only |
+| nette/utils | v4.1.6 | BSD-3-Clause, GPL-2.0-only, GPL-3.0-only |
 | nikic/php-parser | v5.10.0 | BSD-3-Clause |
 | nunomaduro/termwind | v2.4.1 | MIT |
 | phpoption/phpoption | 1.10.0 | Apache-2.0 |
@@ -57,6 +58,7 @@ Generated with `composer licenses --no-dev` for starter 0.1.0. Regenerate it whe
 | symfony/event-dispatcher | v7.4.17 | MIT |
 | symfony/event-dispatcher-contracts | v3.8.1 | MIT |
 | symfony/finder | v7.4.27 | MIT |
+| symfony/html-sanitizer | v7.4.27 | MIT |
 | symfony/http-foundation | v7.4.27 | MIT |
 | symfony/http-kernel | v7.4.27 | MIT |
 | symfony/mailer | v7.4.27 | MIT |
@@ -85,5 +87,3 @@ Generated with `composer licenses --no-dev` for starter 0.1.0. Regenerate it whe
 | tijsverkoyen/css-to-inline-styles | v2.4.0 | BSD-3-Clause |
 | vlucas/phpdotenv | v5.8.1 | BSD-3-Clause |
 | voku/portable-ascii | 2.1.1 | MIT |
-
-nette/schema and nette/utils offer a choice of BSD-3-Clause, GPL-2.0 or GPL-3.0. This project uses them under BSD-3-Clause.
