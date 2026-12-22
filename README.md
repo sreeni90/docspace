@@ -2,7 +2,7 @@
 
 A self-hosted, searchable help center for product teams: writers revise a guide in private while the published version stays live, and visitors never see unpublished words in pages or search results.
 
-Status: **0.1.0, not yet released.** Built on the shared [Laravel SaaS Starter](https://github.com/sreeni90/laravel-saas-starter) 0.1.0 (see `STARTER_VERSION` and `.starter-origin`). Names and the support matrix are provisional until the release checks pass on real hosts.
+Status: **0.1.0, released 2026-12-22** ([release page](https://github.com/sreeni90/docspace/releases/tag/v0.1.0)). Built on the shared [Laravel SaaS Starter](https://github.com/sreeni90/laravel-saas-starter) 0.1.0 (see `STARTER_VERSION` and `.starter-origin`). Names and the support matrix are provisional until the release checks pass on real hosts.
 
 ## The workflow
 

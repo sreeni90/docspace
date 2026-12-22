@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (0.1.0)
+## 0.1.0 (2026-12-22)
 
 - Generated from the shared starter 0.1.0 (Laravel 13.48).
 - Library: collections and categories with positions and public or private visibility; collection archiving.
