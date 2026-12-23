@@ -8,7 +8,9 @@
         "/",
         "/login",
         "/forgot-password",
-        "/help/northern-gardeners"
+        "/help/northern-gardeners",
+        "/help/northern-gardeners?lang=es",
+        "/help/northern-gardeners?v=1-x"
     ],
     "startPaths": [
         "/dashboard",
@@ -26,9 +28,11 @@
         "^/email/verify",
         "^/reset-password",
         "/files/\\d+$",
-        "sitemap"
+        "sitemap",
+        "/switch(\\?|$)",
+        "/sign-in(\\?|$)"
     ],
-    "maxPages": 40,
+    "maxPages": 60,
     "errorForms": [
         {
             "name": "sign in with a wrong password",
@@ -111,6 +115,26 @@
             "label": "An article with a long title"
         },
         {
+            "name": "help-article-spanish",
+            "match": "^/help/northern-gardeners/a/install-on-shared-hosting\\?lang=es$",
+            "label": "A guide in Spanish"
+        },
+        {
+            "name": "help-article-fallback",
+            "match": "^/help/northern-gardeners/a/upgrade-to-a-new-version\\?lang=es$",
+            "label": "An untranslated guide, shown in English"
+        },
+        {
+            "name": "help-old-version",
+            "match": "^/help/northern-gardeners/a/upgrade-to-a-new-version\\?v=1-x$",
+            "label": "A guide in an earlier version"
+        },
+        {
+            "name": "help-private",
+            "match": "^/help/northern-gardeners/a/restore-a-customer-backup$",
+            "label": "A team-only guide, signed in"
+        },
+        {
             "name": "library",
             "match": "^/w/[^/]+/docs$",
             "label": "Library"
@@ -138,5 +162,9 @@
     ],
     "guestCrawl": [
         "^/help/"
+    ],
+    "keepQuery": [
+        "lang",
+        "v"
     ]
 }

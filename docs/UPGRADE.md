@@ -6,6 +6,7 @@ Keep the current release available until the new one passes its checks. Never re
 
 | Upgrading to | From |
 | --- | --- |
+| 0.2.0 | 0.1.0. Three migrations: help center version and language settings on `workspaces`, and the new `help_versions`, `article_editions` and `doc_translations` tables. Existing collections, categories and articles are unchanged; private collections become readable by signed-in members and readers. No new environment keys. |
 | 0.1.0 | First release; there is nothing to upgrade from yet. |
 
 Each release lists here which earlier versions it accepts.

@@ -1,6 +1,20 @@
 # Checks
 
-Results of the DocSpace product cases (A05-T01 to A05-T06) and the shared release cases (S-T01 to S-T10) for DocSpace 0.1.0. The starter's own run is recorded in its repository.
+Results of the DocSpace product cases (A05-T01 to A05-T06) and the shared release cases (S-T01 to S-T10) for DocSpace 0.1.0, and the 0.2.0 feature checks. The starter's own run is recorded in its repository.
+
+## Run of 24 December 2026, DocSpace 0.2.0 features
+
+Environment: Laravel 13.49.0, PHP 8.3.6, Node 22, SQLite locally; CI repeats the suite on PHP 8.3 with MySQL 8.4 and PHP 8.4 with MariaDB 10.11. The automated suite has 188 tests: on SQLite 186 pass and 2 are skipped by design (they need MySQL or MariaDB).
+
+| Feature | Evidence |
+| --- | --- |
+| Private collections | `PrivateCollectionsTest`: visitors get 404 for private collections, categories, articles, search hits and votes; members, readers and the owner read them on pages sent with `no-store` and `noindex`; the sitemap stays public-only; a cached team page never reaches a visitor; people outside the workspace and removed readers get 404; readers have no workspace screens (403 on library, editor, members, files, activity, settings, feedback); invited readers join with the reader role; "Team sign in" returns only to a page of the same help center. |
+| Versions | `VersionsTest`: keeping a version freezes its guides while the latest moves on; an earlier version shows, searches and votes only on the guides it holds; the picker keeps the guide or opens the version's home with a note; unknown versions 404; editing an earlier version's guide has its own 409 check and recovery copies, needs a manager to publish and can be taken offline; a later guide can be added to a version; renaming keeps links; deleting removes its guides, history and votes; archiving and privacy apply to every version; a workspace with versions can still be deleted. |
+| Languages | `LocalizationTest`: translated guides, interface strings (`lang`, headings, buttons, notices) and collection and category names in Spanish and Hindi; a language without shipped interface strings keeps an English interface; untranslated guides fall back with a note and `lang="en"`; canonical and `hreflang` links; search in the reader's language with fallback; only enabled languages can be read or translated; switching a language off hides it and keeps its translations; the picker keeps the page and the version; earlier versions keep their translations; votes and the sitemap follow the language; every interface string has a Spanish and Hindi translation with its placeholders. |
+| Demo | `DemoCommandTest` covers the private collection, the Spanish guide and names, and version 1.x. |
+| S-T08 at 360 px | Local run of `tests/Browser/run.mjs` with headless Chromium: 50 checks, 0 problems, including the help center in Spanish, version 1.x and the team-only collection signed in. |
+
+Not tried here: real translations reviewed by native speakers, a real shared host, a screen reader or a real phone.
 
 ## Run of 22 December 2026, DocSpace 0.1.0 (pre-release)
 

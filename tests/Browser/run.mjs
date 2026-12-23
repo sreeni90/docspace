@@ -201,11 +201,21 @@ async function screenshot(page, path, suffix = '') {
     shotNames.set(path + suffix, stem);
 }
 
+// A page is its path plus the query parameters listed in keepQuery (a
+// language or version picker, say), so those variants are checked too.
+const keepQuery = config.keepQuery || [];
+function pathOf(u) {
+    const params = new URLSearchParams();
+    for (const key of keepQuery) if (u.searchParams.has(key)) params.set(key, u.searchParams.get(key));
+    const search = params.toString();
+    return u.pathname + (search ? '?' + search : '');
+}
+
 function sameOriginPath(href) {
     try {
         const u = new URL(href, BASE);
         if (u.origin !== new URL(BASE).origin) return null;
-        return u.pathname;
+        return pathOf(u);
     } catch {
         return null;
     }
@@ -225,7 +235,7 @@ async function links(page) {
 async function visit(page, phase, path, queue, seen, only = null) {
     const problems = [];
     const response = await page.goto(BASE + path, { waitUntil: 'networkidle' });
-    const finalPath = new URL(page.url()).pathname;
+    const finalPath = pathOf(new URL(page.url()));
     const type = response?.headers()['content-type'] || '';
     if (!type.includes('text/html')) return;
     if (phase === 'signed-in' && finalPath === '/login') {
