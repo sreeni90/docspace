@@ -42,9 +42,21 @@ class Article extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    /** Every saved version, of every edition. */
     public function revisions(): HasMany
     {
         return $this->hasMany(ArticleRevision::class)->orderByDesc('version');
+    }
+
+    /** Saved versions of one edition; null is the main edition. */
+    public function revisionsOf(?ArticleEdition $edition): HasMany
+    {
+        return $this->revisions()->when($edition, fn ($q) => $q->where('edition_id', $edition->getKey()), fn ($q) => $q->whereNull('edition_id'));
+    }
+
+    public function editions(): HasMany
+    {
+        return $this->hasMany(ArticleEdition::class);
     }
 
     public function recoveries(): HasMany
@@ -83,10 +95,10 @@ class Article extends Model
         return $this->draft_revision_id !== null && (int) $this->draft_revision_id !== (int) $this->published_revision_id;
     }
 
-    /** The newest saved version number, which an editor must have seen before saving. */
-    public function latestVersion(): int
+    /** The newest saved version number of an edition, which an editor must have seen before saving. */
+    public function latestVersion(?ArticleEdition $edition = null): int
     {
-        return (int) $this->revisions()->max('version');
+        return (int) $this->revisionsOf($edition)->max('version');
     }
 
     public function stateLabel(): string

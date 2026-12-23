@@ -71,6 +71,17 @@ class Workspace extends Model
         return $this->hasMany(Article::class);
     }
 
+    public function helpVersions(): HasMany
+    {
+        return $this->hasMany(HelpVersion::class)->orderBy('position')->orderBy('id');
+    }
+
+    /** The label readers see for the current version; "Latest" until a manager names it. */
+    public function currentVersionLabel(): string
+    {
+        return $this->help_version_label ?: 'Latest';
+    }
+
     public function hasHelpCenter(): bool
     {
         return $this->help_slug !== null && $this->help_slug !== '';

@@ -11,10 +11,51 @@
                 @csrf @method('PUT')
                 <x-field name="help_slug" label="Help center address" :value="$workspace->help_slug" help="Lowercase letters, numbers and dashes. Leave empty to take the help center offline." maxlength="64" />
                 <x-field name="help_title" label="Help center title" :value="$workspace->help_title" :help="'Shown to visitors. Defaults to '.$workspace->name.' Help.'" maxlength="120" />
+                <x-field name="help_version_label" label="Current version name" :value="$workspace->help_version_label" help="For example 3.x. Shown in the version picker once you keep an earlier version. Defaults to Latest." maxlength="40" />
                 <div><button class="btn-secondary">Save help center</button></div>
             </form>
         @endif
     </section>
+
+    @if ($canManage || $versions->isNotEmpty())
+        <section id="versions" aria-labelledby="versions-heading" class="card mb-6">
+            <h2 id="versions-heading" class="text-lg font-semibold">Versions</h2>
+            <p class="mt-1 text-sm text-zinc-700 dark:text-zinc-300">
+                The library always holds the current version, {{ $workspace->currentVersionLabel() }}. Before a release changes the guides, keep a copy of today's published guides as an earlier version. Readers pick a version in the help center; each earlier version shows the guides it holds, and you can still fix them in the editor.
+            </p>
+            @if ($versions->isNotEmpty())
+                <ul class="mt-4 divide-y divide-zinc-200 dark:divide-zinc-700">
+                    @foreach ($versions as $version)
+                        <li class="py-3">
+                            <p class="break-words"><strong>{{ $version->label }}</strong> <span class="text-sm text-zinc-600 dark:text-zinc-400">· {{ $version->editions_count }} {{ \Illuminate\Support\Str::plural('guide', $version->editions_count) }} · ?v={{ $version->slug }}</span></p>
+                            @if ($canManage)
+                                <details class="mt-1" @if ($errors->getBag('version'.$version->id)->any()) open @endif>
+                                    <summary class="cursor-pointer text-sm link">Rename or delete {{ $version->label }}</summary>
+                                    <form method="POST" action="{{ route('docs.versions.update', [$workspace->slug, $version->id]) }}" class="mt-2 grid gap-x-4 sm:grid-cols-2">
+                                        @csrf @method('PUT')
+                                        <x-field name="label" label="Name" :value="$version->label" :id="'version-label-'.$version->id" :bag="'version'.$version->id" required maxlength="40" help="Links keep working: the address stays the same." />
+                                        <div><button class="btn-secondary">Rename version</button></div>
+                                    </form>
+                                    <form method="POST" action="{{ route('docs.versions.destroy', [$workspace->slug, $version->id]) }}" class="mt-2 grid gap-x-4 sm:grid-cols-2">
+                                        @csrf @method('DELETE')
+                                        <x-field name="confirm_label" label="Type the version name to delete it" :id="'version-confirm-'.$version->id" :bag="'version'.$version->id" required maxlength="40" help="Deletes this version's guides and their history. The current version is not affected." />
+                                        <div><button class="btn-danger">Delete version</button></div>
+                                    </form>
+                                </details>
+                            @endif
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+            @if ($canManage)
+                <form method="POST" action="{{ route('docs.versions.store', $workspace->slug) }}" class="mt-4 grid gap-x-4 sm:grid-cols-2">
+                    @csrf
+                    <x-field name="label" label="Keep today's guides as version" id="new-version-label" bag="newVersion" required maxlength="40" help="For example 2.x. Copies every published guide into that version." />
+                    <div><button class="btn-secondary">Keep as earlier version</button></div>
+                </form>
+            @endif
+        </section>
+    @endif
 
     @if ($writableCategories->isNotEmpty())
         <section aria-labelledby="new-article" class="card mb-6">

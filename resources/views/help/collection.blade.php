@@ -1,7 +1,7 @@
-<x-layouts.help :site="$site" :context="$context" :title="$collection['title']" :description="$collection['description']" :private="$collection['private']">
+<x-layouts.help :site="$site" :context="$context" :title="$collection['title']" :description="$collection['description']" :private="$collection['private']" :from="'c:'.$collection['slug']">
     <nav aria-label="Breadcrumb" class="mb-4 text-sm">
         <ol class="flex flex-wrap gap-1">
-            <li><a class="link" href="{{ route('help.home', $site->help_slug) }}">Help center</a> ›</li>
+            <li><a class="link" href="{{ $context->route('home') }}">Help center</a> ›</li>
             <li aria-current="page">{{ $collection['title'] }}</li>
         </ol>
     </nav>
@@ -14,7 +14,7 @@
             <h2 id="cat-{{ $category['slug'] }}" class="text-xl font-semibold">{{ $category['title'] }}@if ($category['private'] && ! $collection['private']) <span class="badge">Team only</span>@endif</h2>
             <ul class="mt-2 grid gap-1">
                 @foreach ($category['articles'] as $item)
-                    <li><a class="link" href="{{ route('help.article', [$site->help_slug, $item['slug']]) }}">{{ $item['title'] }}</a></li>
+                    <li><a class="link" href="{{ $context->route('article', ['slug' => $item['slug']]) }}">{{ $item['title'] }}</a></li>
                 @endforeach
             </ul>
         </section>

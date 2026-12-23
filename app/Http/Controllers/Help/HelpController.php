@@ -24,7 +24,36 @@ class HelpController extends Controller
 
     private function context(Request $request, string $site): HelpContext
     {
-        return HelpContext::for(HelpCenter::site($site), $request->user());
+        $version = $request->query('v', $request->input('v'));
+
+        return HelpContext::for(HelpCenter::site($site), $request->user(), is_string($version) ? $version : null);
+    }
+
+    /**
+     * The version picker. Keeps the reader on the same guide, collection or
+     * search when the chosen version has it; otherwise opens that version's
+     * home page with a short note.
+     */
+    public function switch(Request $request, string $site): RedirectResponse
+    {
+        $data = $request->validate([
+            'v' => ['nullable', 'string', 'max:40'],
+            'from' => ['nullable', 'string', 'max:200'],
+        ]);
+        $context = $this->context($request, $site);
+        [$kind, $value] = array_pad(explode(':', (string) ($data['from'] ?? ''), 2), 2, '');
+        $home = redirect()->to($context->route('home'))->setStatusCode(303);
+
+        return match ($kind) {
+            'a' => $this->help->visibleArticle($context, $value)
+                ? redirect()->to($context->route('article', ['slug' => $value]))->setStatusCode(303)
+                : $home->with('help_status', 'That guide is not part of version '.$context->versionLabel().'. Here are the guides it has.'),
+            'c' => collect($this->help->tree($context))->firstWhere('slug', $value)
+                ? redirect()->to($context->route('collection', ['collection' => $value]))->setStatusCode(303)
+                : $home,
+            's' => redirect()->to($context->route('search', ['q' => mb_substr($value, 0, SearchQuery::MAX_LENGTH)]))->setStatusCode(303),
+            default => $home,
+        };
     }
 
     public function home(Request $request, string $site): View
@@ -114,9 +143,9 @@ class HelpController extends Controller
             'helpful' => ['required', 'boolean'],
         ]);
 
-        $back = redirect()->to(route('help.article', [$workspace->help_slug, $article->slug]).'#feedback')->setStatusCode(303);
+        $back = redirect()->to($context->route('article', ['slug' => $article->slug]).'#feedback')->setStatusCode(303);
 
-        if ((int) $data['revision_id'] !== (int) $article->published_revision_id) {
+        if ((int) $data['revision_id'] !== (int) ($this->help->revisions($context)[$article->id] ?? 0)) {
             return $back->with('help_status', 'This guide was updated while you were reading. Please read the new version before voting.');
         }
 

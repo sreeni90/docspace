@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Docs;
 
+use App\Actions\Docs\ManageVersions;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Support\ActivityLogger;
@@ -29,11 +30,12 @@ class LibraryController extends Controller
             'collections' => $collections,
             'canManage' => $current->role->atLeast(Role::Manager),
             'writableCategories' => $collections->whereNull('archived_at')->flatMap->categories,
+            'versions' => $workspace->helpVersions()->withCount(['editions' => fn ($q) => $q->whereNull('locale')->whereNotNull('published_revision_id')])->get(),
         ]);
     }
 
     /** The public help center address and title. Clearing the address takes the help center offline. */
-    public function settings(Request $request, CurrentWorkspace $current): RedirectResponse
+    public function settings(Request $request, CurrentWorkspace $current, ManageVersions $versions): RedirectResponse
     {
         $workspace = $current->workspace;
         $this->authorize('docs.library', $workspace);
@@ -42,10 +44,12 @@ class LibraryController extends Controller
         $data = $request->validate([
             'help_slug' => ['nullable', 'string', 'min:3', 'max:64', Rule::unique('workspaces', 'help_slug')->ignore($workspace->getKey())],
             'help_title' => ['nullable', 'string', 'max:120'],
+            'help_version_label' => ['nullable', 'string', 'max:40'],
         ]);
 
         $workspace->forceFill(['help_slug' => $data['help_slug'] ?? null, 'help_title' => $data['help_title'] ?? null])->save();
-        ActivityLogger::record($workspace, $request->user(), 'docs.help_center.updated', $workspace, ['fields' => ['help_slug', 'help_title']]);
+        $versions->setCurrentLabel($request->user(), $workspace, $data['help_version_label'] ?? null);
+        ActivityLogger::record($workspace, $request->user(), 'docs.help_center.updated', $workspace, ['fields' => ['help_slug', 'help_title', 'help_version_label']]);
         HelpCache::bump($workspace);
 
         return redirect()->route('docs.library', $workspace->slug)->with('status', 'Help center settings saved.')->setStatusCode(303);

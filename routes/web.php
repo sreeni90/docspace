@@ -13,6 +13,7 @@ use App\Http\Controllers\Docs\ArticleController;
 use App\Http\Controllers\Docs\CollectionController;
 use App\Http\Controllers\Docs\FeedbackController;
 use App\Http\Controllers\Docs\LibraryController;
+use App\Http\Controllers\Docs\VersionController;
 use App\Http\Controllers\Help\HelpController;
 use App\Http\Controllers\InstallController;
 use App\Http\Controllers\InvitationController;
@@ -34,6 +35,7 @@ Route::prefix('help/{site}')->where(['site' => '[a-z0-9-]+'])->middleware('help.
     Route::get('/search', [HelpController::class, 'search'])->middleware('throttle:help-search')->name('search');
     Route::get('/sitemap.xml', [HelpController::class, 'sitemap'])->name('sitemap');
     Route::get('/sign-in', [HelpController::class, 'signIn'])->name('sign-in');
+    Route::get('/switch', [HelpController::class, 'switch'])->name('switch');
     Route::get('/c/{collection}', [HelpController::class, 'collection'])->name('collection');
     Route::get('/a/{slug}', [HelpController::class, 'article'])->name('article');
     Route::post('/a/{slug}/vote', [HelpController::class, 'vote'])->middleware('throttle:help-vote')->name('vote');
@@ -115,6 +117,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/docs', [LibraryController::class, 'index'])->name('docs.library');
         Route::put('/docs/settings', [LibraryController::class, 'settings'])->name('docs.settings');
         Route::get('/docs/feedback', FeedbackController::class)->name('docs.feedback');
+        Route::post('/docs/versions', [VersionController::class, 'store'])->name('docs.versions.store');
+        Route::put('/docs/versions/{version}', [VersionController::class, 'update'])->whereNumber('version')->name('docs.versions.update');
+        Route::delete('/docs/versions/{version}', [VersionController::class, 'destroy'])->whereNumber('version')->name('docs.versions.destroy');
         Route::post('/collections', [CollectionController::class, 'store'])->name('docs.collections.store');
         Route::put('/collections/{collection}', [CollectionController::class, 'update'])->whereNumber('collection')->name('docs.collections.update');
         Route::post('/collections/{collection}/archive', [CollectionController::class, 'archive'])->whereNumber('collection')->name('docs.collections.archive');
@@ -128,6 +133,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('/publish', [ArticleController::class, 'publish'])->name('publish');
             Route::post('/archive', [ArticleController::class, 'archive'])->name('archive');
             Route::put('/placement', [ArticleController::class, 'place'])->name('place');
+            Route::post('/editions', [ArticleController::class, 'startEdition'])->name('editions.store');
+            Route::post('/editions/{edition}/unpublish', [ArticleController::class, 'unpublishEdition'])->whereNumber('edition')->name('editions.unpublish');
         });
     });
 });

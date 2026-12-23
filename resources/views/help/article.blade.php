@@ -1,9 +1,9 @@
-<x-layouts.help :site="$site" :context="$context" :title="$page['title']" :description="$page['description']" :private="$page['private']">
+<x-layouts.help :site="$site" :context="$context" :title="$page['title']" :description="$page['description']" :private="$page['private']" :from="'a:'.$page['slug']" :versions="$page['versions']" :canonical="route('help.article', [$site->help_slug, $page['slug']])">
     <nav aria-label="Breadcrumb" class="mb-4 text-sm">
         <ol class="flex flex-wrap gap-1">
-            <li><a class="link" href="{{ route('help.home', $site->help_slug) }}">Help center</a> ›</li>
-            <li><a class="link" href="{{ route('help.collection', [$site->help_slug, $page['collection']['slug']]) }}">{{ $page['collection']['title'] }}</a> ›</li>
-            <li><a class="link" href="{{ route('help.collection', [$site->help_slug, $page['collection']['slug']]) }}#{{ $page['category']['slug'] }}">{{ $page['category']['title'] }}</a></li>
+            <li><a class="link" href="{{ $context->route('home') }}">Help center</a> ›</li>
+            <li><a class="link" href="{{ $context->route('collection', ['collection' => $page['collection']['slug']]) }}">{{ $page['collection']['title'] }}</a> ›</li>
+            <li><a class="link" href="{{ $context->route('collection', ['collection' => $page['collection']['slug']]) }}#{{ $page['category']['slug'] }}">{{ $page['category']['title'] }}</a></li>
         </ol>
     </nav>
 
@@ -26,6 +26,9 @@
                     <form method="POST" action="{{ route('help.vote', [$site->help_slug, $page['slug']]) }}" class="mt-2 flex gap-3">
                         @csrf
                         <input type="hidden" name="revision_id" value="{{ $page['revision_id'] }}">
+                        @foreach ($context->query() as $key => $value)
+                            <input type="hidden" name="{{ $key }}" value="{{ $value }}">
+                        @endforeach
                         <button class="btn-secondary" name="helpful" value="1">Yes</button>
                         <button class="btn-secondary" name="helpful" value="0">No</button>
                     </form>
@@ -35,12 +38,12 @@
             @if ($page['previous'] || $page['next'])
                 <nav aria-label="More in {{ $page['category']['title'] }}" class="mt-8 flex max-w-prose flex-wrap justify-between gap-4 text-sm">
                     @if ($page['previous'])
-                        <a class="link" rel="prev" href="{{ route('help.article', [$site->help_slug, $page['previous']['slug']]) }}">Previous: {{ $page['previous']['title'] }}</a>
+                        <a class="link" rel="prev" href="{{ $context->route('article', ['slug' => $page['previous']['slug']]) }}">Previous: {{ $page['previous']['title'] }}</a>
                     @else
                         <span></span>
                     @endif
                     @if ($page['next'])
-                        <a class="link" rel="next" href="{{ route('help.article', [$site->help_slug, $page['next']['slug']]) }}">Next: {{ $page['next']['title'] }}</a>
+                        <a class="link" rel="next" href="{{ $context->route('article', ['slug' => $page['next']['slug']]) }}">Next: {{ $page['next']['title'] }}</a>
                     @endif
                 </nav>
             @endif

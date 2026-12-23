@@ -3,6 +3,7 @@
 namespace App\Support\Docs;
 
 use App\Models\Article;
+use App\Models\ArticleEdition;
 use App\Models\ArticleRevision;
 use App\Models\Category;
 use App\Models\DocCollection;
@@ -27,14 +28,38 @@ class HelpCenter
         return Workspace::query()->where('help_slug', $site)->whereNotNull('help_slug')->firstOrFail();
     }
 
-    /** Collections with their public categories and article titles, for the home page and navigation. */
+    /**
+     * The revision each visible article shows in this context, as article id
+     * => revision id. In the current version that is the article's published
+     * revision. An earlier version shows only the articles it holds, each with
+     * its published edition for that version.
+     *
+     * @return array<int, int>
+     */
+    public function revisions(HelpContext $context): array
+    {
+        return HelpCache::remember($context, 'revisions', function () use ($context) {
+            if ($context->isCurrentVersion()) {
+                return $this->visible($context)->pluck('articles.published_revision_id', 'articles.id')
+                    ->map(fn ($id) => (int) $id)->all();
+            }
+
+            return ArticleEdition::query()
+                ->whereIn('article_id', $this->visible($context)->select('articles.id'))
+                ->where('version_id', $context->version->getKey())->whereNull('locale')
+                ->whereNotNull('published_revision_id')
+                ->pluck('published_revision_id', 'article_id')
+                ->map(fn ($id) => (int) $id)->all();
+        });
+    }
+
+    /** Collections with their visible categories and article titles, for the home page and navigation. */
     public function tree(HelpContext $context): array
     {
         $workspace = $context->workspace;
 
         return HelpCache::remember($context, 'tree', function () use ($context, $workspace) {
-            $articles = $this->visible($context)
-                ->join('article_revisions as pub', 'pub.id', '=', 'articles.published_revision_id')
+            $articles = $this->shown($context)
                 ->orderBy('articles.position')->orderBy('articles.id')
                 ->get(['articles.id', 'articles.slug', 'articles.category_id', 'pub.title as title'])
                 ->groupBy('category_id');
@@ -60,26 +85,26 @@ class HelpCenter
         });
     }
 
-    /** Everything the reader page shows, taken from the one published revision. */
+    /** Everything the reader page shows, taken from the one revision this context shows. */
     public function page(HelpContext $context, string $slug): ?array
     {
         return HelpCache::remember($context, 'article:'.$slug, function () use ($context, $slug) {
-            $article = $this->visible($context)->where('articles.slug', $slug)
-                ->with(['category.collection', 'publishedRevision'])->first();
-            if (! $article) {
+            $article = $this->visible($context)->where('articles.slug', $slug)->with(['category.collection'])->first();
+            $revisionId = $article ? ($this->revisions($context)[$article->id] ?? null) : null;
+            if (! $revisionId) {
                 return null;
             }
 
             /** @var ArticleRevision $revision */
-            $revision = $article->publishedRevision;
-            $siblings = $this->visible($context)
+            $revision = ArticleRevision::query()->findOrFail($revisionId);
+            $siblings = $this->shown($context)
                 ->where('articles.category_id', $article->category_id)
-                ->join('article_revisions as pub', 'pub.id', '=', 'articles.published_revision_id')
                 ->orderBy('articles.position')->orderBy('articles.id')
                 ->get(['articles.id', 'articles.slug', 'pub.title as title'])
                 ->values();
             $index = $siblings->search(fn ($s) => (int) $s->id === (int) $article->id);
             $neighbour = fn ($s) => $s ? ['slug' => $s->slug, 'title' => $s->title] : null;
+            $edition = $revision->edition_id ? ArticleEdition::query()->find($revision->edition_id) : null;
 
             return [
                 'article_id' => $article->id,
@@ -89,8 +114,11 @@ class HelpCenter
                 'description' => $revision->meta_description,
                 'html' => $revision->safe_html,
                 'toc' => $revision->toc,
-                'updated' => $article->published_at?->toIso8601String(),
+                'updated' => ($edition?->published_at ?? $article->published_at)?->toIso8601String(),
                 'private' => $article->category->isPrivate(),
+                // Earlier versions that also hold this guide, for the version picker.
+                'versions' => ArticleEdition::query()->where('article_id', $article->id)->whereNotNull('version_id')
+                    ->whereNull('locale')->whereNotNull('published_revision_id')->pluck('version_id')->map(fn ($id) => (int) $id)->all(),
                 'collection' => ['slug' => $article->category->collection->slug, 'title' => $article->category->collection->title],
                 'category' => ['slug' => $article->category->slug, 'title' => $article->category->title],
                 'previous' => $index === false ? null : $neighbour($siblings->get($index - 1)),
@@ -100,15 +128,15 @@ class HelpCenter
     }
 
     /**
-     * Matches published titles first, then published body text. Drafts are
-     * never joined, so their words cannot appear in results or snippets.
+     * Matches published titles first, then published body text, of the
+     * revisions this context shows. Drafts are never joined, so their words
+     * cannot appear in results or snippets.
      */
     public function search(HelpContext $context, string $term, int $page = 1): LengthAwarePaginator
     {
         $like = SearchQuery::like($term);
 
-        $query = $this->visible($context)
-            ->join('article_revisions as pub', 'pub.id', '=', 'articles.published_revision_id')
+        $query = $this->shown($context)
             ->where(fn (Builder $q) => $q
                 ->whereRaw("pub.title LIKE ? ESCAPE '!'", [$like])
                 ->orWhereRaw("pub.search_text LIKE ? ESCAPE '!'", [$like]))
@@ -156,7 +184,7 @@ class HelpCenter
     {
         $context = HelpContext::visitor($workspace);
 
-        return HelpCache::remember($context, 'sitemap', fn () => $this->visible($context)
+        return HelpCache::remember($context, 'sitemap', fn () => $this->shown($context)
             ->orderBy('articles.id')
             ->get(['articles.slug', 'articles.published_at'])
             ->map(fn (Article $a) => ['slug' => $a->slug, 'updated' => $a->published_at?->toAtomString()])
@@ -165,7 +193,17 @@ class HelpCenter
 
     public function visibleArticle(HelpContext $context, string $slug): ?Article
     {
-        return $this->visible($context)->where('articles.slug', $slug)->first(['articles.*']);
+        $article = $this->visible($context)->where('articles.slug', $slug)->first(['articles.*']);
+
+        return $article && isset($this->revisions($context)[$article->id]) ? $article : null;
+    }
+
+    /** Visible articles joined to the revision this context shows, as "pub". */
+    private function shown(HelpContext $context): Builder
+    {
+        return $this->visible($context)
+            ->join('article_revisions as pub', 'pub.article_id', '=', 'articles.id')
+            ->whereIn('pub.id', array_values($this->revisions($context)));
     }
 
     private function visible(HelpContext $context): Builder

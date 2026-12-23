@@ -22,6 +22,11 @@ class ArticleRevision extends Model
         return $this->belongsTo(Article::class);
     }
 
+    public function edition(): BelongsTo
+    {
+        return $this->belongsTo(ArticleEdition::class, 'edition_id');
+    }
+
     public function author(): BelongsTo
     {
         return $this->belongsTo(User::class, 'author_id');
