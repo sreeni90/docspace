@@ -74,9 +74,9 @@
                     <ul class="mt-2 grid gap-1 text-sm">
                         <li>
                             @if ($edition)
-                                <a class="link" href="{{ route('docs.articles.edit', [$workspace->slug, $article->id]) }}">{{ $workspace->currentVersionLabel() }} (main)</a>
+                                <a class="link" href="{{ route('docs.articles.edit', [$workspace->slug, $article->id]) }}">{{ $workspace->currentVersionLabel() }}, {{ config('docspace.locales.'.$workspace->helpLocale(), $workspace->helpLocale()) }} (main)</a>
                             @else
-                                <strong aria-current="page">{{ $workspace->currentVersionLabel() }} (main)</strong>
+                                <strong aria-current="page">{{ $workspace->currentVersionLabel() }}, {{ config('docspace.locales.'.$workspace->helpLocale(), $workspace->helpLocale()) }} (main)</strong>
                             @endif
                             · {{ $article->isPublished() ? 'published' : 'not published' }}
                         </li>
@@ -91,6 +91,16 @@
                             </li>
                         @endforeach
                     </ul>
+                    @foreach ($missingLocales as $code)
+                        <form method="POST" action="{{ route('docs.articles.editions.store', [$workspace->slug, $article->id]) }}" class="mt-2">
+                            @csrf
+                            <input type="hidden" name="locale" value="{{ $code }}">
+                            @if ($edition?->version_id)
+                                <input type="hidden" name="version_id" value="{{ $edition->version_id }}">
+                            @endif
+                            <button class="btn-secondary w-full">{{ $edition?->version_id ? 'Translate version '.$edition->version->label.' into' : 'Translate into' }} <span lang="{{ $code }}">{{ config('docspace.locales.'.$code, $code) }}</span></button>
+                        </form>
+                    @endforeach
                     @foreach ($missingVersions as $version)
                         <form method="POST" action="{{ route('docs.articles.editions.store', [$workspace->slug, $article->id]) }}" class="mt-2">
                             @csrf

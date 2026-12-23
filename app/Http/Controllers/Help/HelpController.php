@@ -22,11 +22,15 @@ class HelpController extends Controller
 {
     public function __construct(private HelpCenter $help) {}
 
+    /** The reader's context from ?v= and ?lang=; the interface follows the reader's language. */
     private function context(Request $request, string $site): HelpContext
     {
         $version = $request->query('v', $request->input('v'));
+        $locale = $request->query('lang', $request->input('lang'));
+        $context = HelpContext::for(HelpCenter::site($site), $request->user(), is_string($version) ? $version : null, is_string($locale) ? $locale : null);
+        app()->setLocale($context->uiLocale());
 
-        return HelpContext::for(HelpCenter::site($site), $request->user(), is_string($version) ? $version : null);
+        return $context;
     }
 
     /**
@@ -38,6 +42,7 @@ class HelpController extends Controller
     {
         $data = $request->validate([
             'v' => ['nullable', 'string', 'max:40'],
+            'lang' => ['nullable', 'string', 'max:12'],
             'from' => ['nullable', 'string', 'max:200'],
         ]);
         $context = $this->context($request, $site);
@@ -47,7 +52,7 @@ class HelpController extends Controller
         return match ($kind) {
             'a' => $this->help->visibleArticle($context, $value)
                 ? redirect()->to($context->route('article', ['slug' => $value]))->setStatusCode(303)
-                : $home->with('help_status', 'That guide is not part of version '.$context->versionLabel().'. Here are the guides it has.'),
+                : $home->with('help_status', __('That guide is not part of version :version. Here are the guides it has.', ['version' => $context->versionLabel()])),
             'c' => collect($this->help->tree($context))->firstWhere('slug', $value)
                 ? redirect()->to($context->route('collection', ['collection' => $value]))->setStatusCode(303)
                 : $home,
@@ -146,7 +151,7 @@ class HelpController extends Controller
         $back = redirect()->to($context->route('article', ['slug' => $article->slug]).'#feedback')->setStatusCode(303);
 
         if ((int) $data['revision_id'] !== (int) ($this->help->revisions($context)[$article->id] ?? 0)) {
-            return $back->with('help_status', 'This guide was updated while you were reading. Please read the new version before voting.');
+            return $back->with('help_status', __('This guide was updated while you were reading. Please read the new version before voting.'));
         }
 
         $voted = $request->session()->get('help.voted', []);
@@ -155,7 +160,7 @@ class HelpController extends Controller
             $request->session()->put('help.voted', array_slice([...$voted, $article->id], -200));
         }
 
-        return $back->with('help_status', 'Thanks for your feedback.');
+        return $back->with('help_status', __('Thanks for your feedback.'));
     }
 
     public function sitemap(string $site): Response

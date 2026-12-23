@@ -16,6 +16,11 @@ use Illuminate\Support\Str;
 #[Fillable(['name', 'slug', 'locale', 'timezone'])]
 class Workspace extends Model
 {
+    protected function casts(): array
+    {
+        return ['help_locales' => 'array'];
+    }
+
     /** @use HasFactory<WorkspaceFactory> */
     use HasFactory;
 
@@ -80,6 +85,24 @@ class Workspace extends Model
     public function currentVersionLabel(): string
     {
         return $this->help_version_label ?: 'Latest';
+    }
+
+    /** The language the articles are written in. */
+    public function helpLocale(): string
+    {
+        return $this->help_locale ?: 'en';
+    }
+
+    /**
+     * Every language readers can pick, the main one first.
+     *
+     * @return list<string>
+     */
+    public function helpLocales(): array
+    {
+        $extra = array_values(array_diff((array) ($this->help_locales ?? []), [$this->helpLocale()]));
+
+        return [$this->helpLocale(), ...$extra];
     }
 
     public function hasHelpCenter(): bool

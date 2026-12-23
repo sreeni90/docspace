@@ -66,7 +66,7 @@ class ArticleController extends Controller
         return $this->editor($current, $record, $form, notice: $notice, edition: $edition);
     }
 
-    /** Starts the article's text for an earlier version (or, later, a language) as a private draft. */
+    /** Starts the article's text for an earlier version, a language, or both, as a private draft. */
     public function startEdition(Request $request, CurrentWorkspace $current, StartEdition $start, string $article): RedirectResponse
     {
         $record = $this->find($current, $article);
@@ -196,10 +196,15 @@ class ArticleController extends Controller
         return $article->editions()->whereKey((int) $id)->with(['draftRevision.author', 'version'])->firstOrFail();
     }
 
-    /** Languages come with localization; until then only versions have editions. */
+    /** One of the help center's other languages; the main language has no translation edition. */
     private function allowedLocale(CurrentWorkspace $current, ?string $locale): ?string
     {
-        return null;
+        if ($locale === null || $locale === '') {
+            return null;
+        }
+        abort_unless(in_array($locale, array_slice($current->workspace->helpLocales(), 1), true), 422);
+
+        return $locale;
     }
 
     private function find(CurrentWorkspace $current, string $id): Article
@@ -219,6 +224,11 @@ class ArticleController extends Controller
             'pointer' => $edition ?? $article,
             'editions' => $editions->sortBy(fn (ArticleEdition $e) => [$e->version?->position ?? 0, $e->locale ?? ''])->values(),
             'missingVersions' => $workspace->helpVersions()->whereNotIn('id', $editions->whereNull('locale')->pluck('version_id')->filter())->get(),
+            // Languages still to translate, for the version being edited.
+            'missingLocales' => array_values(array_diff(
+                array_slice($workspace->helpLocales(), 1),
+                $editions->where('version_id', $edition?->version_id)->pluck('locale')->filter()->all(),
+            )),
             'form' => $form,
             'baseVersion' => $baseVersion ?? $article->latestVersion($edition),
             'preview' => $preview,

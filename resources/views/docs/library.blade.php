@@ -12,6 +12,25 @@
                 <x-field name="help_slug" label="Help center address" :value="$workspace->help_slug" help="Lowercase letters, numbers and dashes. Leave empty to take the help center offline." maxlength="64" />
                 <x-field name="help_title" label="Help center title" :value="$workspace->help_title" :help="'Shown to visitors. Defaults to '.$workspace->name.' Help.'" maxlength="120" />
                 <x-field name="help_version_label" label="Current version name" :value="$workspace->help_version_label" help="For example 3.x. Shown in the version picker once you keep an earlier version. Defaults to Latest." maxlength="40" />
+                <div class="mb-4">
+                    <label for="field-help_locale" class="block text-sm font-medium">Articles are written in</label>
+                    <select id="field-help_locale" name="help_locale" class="field-input" aria-describedby="field-help_locale-help">
+                        @foreach (config('docspace.locales') as $code => $name)
+                            <option value="{{ $code }}" lang="{{ $code }}" @selected(old('help_locale', $workspace->helpLocale()) === $code)>{{ $name }}</option>
+                        @endforeach
+                    </select>
+                    <p id="field-help_locale-help" class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">The main language. Readers who pick another language see a translation when one is published, otherwise this one.</p>
+                </div>
+                <fieldset class="mb-4 sm:col-span-2" aria-describedby="help-locales-help">
+                    <legend class="block text-sm font-medium">Other languages readers can pick</legend>
+                    <div class="mt-2 flex flex-wrap gap-x-4 gap-y-2">
+                        @foreach (config('docspace.locales') as $code => $name)
+                            <span class="inline-flex min-h-11 items-center gap-2 text-sm"><input id="help-locale-{{ $code }}" type="checkbox" name="help_locales[]" value="{{ $code }}" @checked(in_array($code, old('help_locales', $extraLocales), true))> <label for="help-locale-{{ $code }}" lang="{{ $code }}">{{ $name }}</label></span>
+                        @endforeach
+                    </div>
+                    <p id="help-locales-help" class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">Up to {{ config('docspace.max_extra_locales') }}. Translate each article from its editor. The help center's own buttons and headings are translated for English, Español and हिन्दी; with other languages they stay in English.</p>
+                    @error('help_locales') <p class="mt-1 text-sm text-red-700 dark:text-red-300">{{ $message }}</p> @enderror
+                </fieldset>
                 <div><button class="btn-secondary">Save help center</button></div>
             </form>
         @endif
@@ -135,6 +154,27 @@
                             <button class="btn-secondary">Add category</button>
                         </form>
                     </details>
+                    @if ($extraLocales !== [])
+                        <details class="lg:col-span-2" @if ($errors->getBag('translations'.$collection->id)->any()) open @endif>
+                            <summary class="cursor-pointer text-sm link">Translate names</summary>
+                            <form method="POST" action="{{ route('docs.collections.translations', [$workspace->slug, $collection->id]) }}" class="mt-2">
+                                @csrf @method('PUT')
+                                @foreach ($extraLocales as $code)
+                                    @php($t = $translations->get('collection:'.$collection->id.':'.$code))
+                                    <fieldset class="mb-4 grid gap-x-4 sm:grid-cols-2" lang="{{ $code }}">
+                                        <legend class="mb-2 text-sm font-semibold">{{ config('docspace.locales.'.$code, $code) }}</legend>
+                                        <x-field :name="'collection['.$code.'][title]'" :label="'Collection title ('.$collection->title.')'" :value="$t?->title" :id="'tr-col-'.$collection->id.'-'.$code" :bag="'translations'.$collection->id" maxlength="120" />
+                                        <x-field :name="'collection['.$code.'][description]'" label="Collection description" :value="$t?->description" :id="'tr-col-desc-'.$collection->id.'-'.$code" :bag="'translations'.$collection->id" maxlength="300" />
+                                        @foreach ($collection->categories as $category)
+                                            <x-field :name="'categories['.$category->id.']['.$code.']'" :label="'Category title ('.$category->title.')'" :value="$translations->get('category:'.$category->id.':'.$code)?->title" :id="'tr-cat-'.$category->id.'-'.$code" :bag="'translations'.$collection->id" maxlength="120" />
+                                        @endforeach
+                                    </fieldset>
+                                @endforeach
+                                <p class="mb-3 text-sm text-zinc-600 dark:text-zinc-400">Leave a name empty to show the original.</p>
+                                <button class="btn-secondary">Save translated names</button>
+                            </form>
+                        </details>
+                    @endif
                     <details @if ($errors->getBag('collection'.$collection->id)->any()) open @endif>
                         <summary class="cursor-pointer text-sm link">Edit or archive collection</summary>
                         <form method="POST" action="{{ route('docs.collections.update', [$workspace->slug, $collection->id]) }}" class="mt-2">

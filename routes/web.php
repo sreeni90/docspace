@@ -122,6 +122,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('/docs/versions/{version}', [VersionController::class, 'destroy'])->whereNumber('version')->name('docs.versions.destroy');
         Route::post('/collections', [CollectionController::class, 'store'])->name('docs.collections.store');
         Route::put('/collections/{collection}', [CollectionController::class, 'update'])->whereNumber('collection')->name('docs.collections.update');
+        Route::put('/collections/{collection}/translations', [CollectionController::class, 'translations'])->whereNumber('collection')->name('docs.collections.translations');
         Route::post('/collections/{collection}/archive', [CollectionController::class, 'archive'])->whereNumber('collection')->name('docs.collections.archive');
         Route::post('/collections/{collection}/categories', [CollectionController::class, 'storeCategory'])->whereNumber('collection')->name('docs.categories.store');
         Route::put('/categories/{category}', [CollectionController::class, 'updateCategory'])->whereNumber('category')->name('docs.categories.update');

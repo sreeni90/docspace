@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Docs;
 
 use App\Actions\Docs\SaveCategory;
 use App\Actions\Docs\SaveCollection;
+use App\Actions\Docs\SaveLabelTranslations;
 use App\Http\Controllers\Controller;
 use App\Support\CurrentWorkspace;
 use Illuminate\Http\RedirectResponse;
@@ -67,6 +68,25 @@ class CollectionController extends Controller
         $this->inBag('category'.$record->id, fn () => $save->handle($request->user(), $current->workspace, $record->collection, $request->validate($this->rules(false)), $record));
 
         return $this->back($current, 'Category saved.');
+    }
+
+    /** Names of the collection and its categories in the help center's other languages. */
+    public function translations(Request $request, CurrentWorkspace $current, SaveLabelTranslations $save, string $collection): RedirectResponse
+    {
+        $record = $current->workspace->docCollections()->whereKey($collection)->firstOrFail();
+        $this->authorize('docs.library', $current->workspace);
+        $data = $this->inBag('translations'.$record->id, fn () => $request->validate([
+            'collection' => ['nullable', 'array'],
+            'collection.*.title' => ['nullable', 'string', 'max:120'],
+            'collection.*.description' => ['nullable', 'string', 'max:300'],
+            'categories' => ['nullable', 'array'],
+            'categories.*' => ['array'],
+            'categories.*.*' => ['nullable', 'string', 'max:120'],
+        ]));
+
+        $save->handle($request->user(), $current->workspace, $record, $data['collection'] ?? [], $data['categories'] ?? []);
+
+        return $this->back($current, 'Translated names saved.');
     }
 
     /**

@@ -7,6 +7,7 @@ use App\Models\ArticleEdition;
 use App\Models\ArticleRevision;
 use App\Models\Category;
 use App\Models\DocCollection;
+use App\Models\DocTranslation;
 use App\Models\SearchMiss;
 use App\Models\Workspace;
 use Illuminate\Database\Eloquent\Builder;
@@ -32,25 +33,51 @@ class HelpCenter
      * The revision each visible article shows in this context, as article id
      * => revision id. In the current version that is the article's published
      * revision. An earlier version shows only the articles it holds, each with
-     * its published edition for that version.
+     * its published edition for that version. In another language a published
+     * translation of that text replaces it; without one the reader gets the
+     * main language, with a note.
      *
      * @return array<int, int>
      */
     public function revisions(HelpContext $context): array
     {
         return HelpCache::remember($context, 'revisions', function () use ($context) {
-            if ($context->isCurrentVersion()) {
-                return $this->visible($context)->pluck('articles.published_revision_id', 'articles.id')
-                    ->map(fn ($id) => (int) $id)->all();
-            }
-
-            return ArticleEdition::query()
+            $editions = fn (?string $locale) => ArticleEdition::query()
                 ->whereIn('article_id', $this->visible($context)->select('articles.id'))
-                ->where('version_id', $context->version->getKey())->whereNull('locale')
+                ->where('version_id', $context->version?->getKey())
+                ->where('locale', $locale)
                 ->whereNotNull('published_revision_id')
                 ->pluck('published_revision_id', 'article_id')
                 ->map(fn ($id) => (int) $id)->all();
+
+            $map = $context->isCurrentVersion()
+                ? $this->visible($context)->pluck('articles.published_revision_id', 'articles.id')->map(fn ($id) => (int) $id)->all()
+                : $editions(null);
+
+            if ($context->translation() !== null) {
+                // array_replace keeps the keys (article ids) and lets the translation win.
+                $map = array_replace($map, array_intersect_key($editions($context->translation()), $map));
+            }
+
+            return $map;
         });
+    }
+
+    /**
+     * Translated collection and category names for the reader's language, as
+     * "collection:1" => [title, description].
+     *
+     * @return array<string, array{title: string, description: ?string}>
+     */
+    private function labels(HelpContext $context): array
+    {
+        if ($context->translation() === null) {
+            return [];
+        }
+
+        return DocTranslation::query()->where('workspace_id', $context->workspace->getKey())->where('locale', $context->translation())
+            ->get()->mapWithKeys(fn (DocTranslation $t) => [$t->subject_type.':'.$t->subject_id => ['title' => $t->title, 'description' => $t->description]])
+            ->all();
     }
 
     /** Collections with their visible categories and article titles, for the home page and navigation. */
@@ -59,6 +86,7 @@ class HelpCenter
         $workspace = $context->workspace;
 
         return HelpCache::remember($context, 'tree', function () use ($context, $workspace) {
+            $labels = $this->labels($context);
             $articles = $this->shown($context)
                 ->orderBy('articles.position')->orderBy('articles.id')
                 ->get(['articles.id', 'articles.slug', 'articles.category_id', 'pub.title as title'])
@@ -69,12 +97,12 @@ class HelpCenter
                 ->get()
                 ->map(fn (DocCollection $c) => [
                     'slug' => $c->slug,
-                    'title' => $c->title,
-                    'description' => $c->description,
+                    'title' => $labels['collection:'.$c->id]['title'] ?? $c->title,
+                    'description' => isset($labels['collection:'.$c->id]) ? $labels['collection:'.$c->id]['description'] : $c->description,
                     'private' => $c->isPrivate(),
                     'categories' => $c->categories->map(fn (Category $cat) => [
                         'slug' => $cat->slug,
-                        'title' => $cat->title,
+                        'title' => $labels['category:'.$cat->id]['title'] ?? $cat->title,
                         'private' => $c->isPrivate() || $cat->visibility === 'private',
                         'articles' => ($articles[$cat->id] ?? collect())->map(fn ($a) => ['slug' => $a->slug, 'title' => $a->title])->values()->all(),
                     ])->filter(fn ($cat) => $cat['articles'] !== [])->values()->all(),
@@ -105,6 +133,10 @@ class HelpCenter
             $index = $siblings->search(fn ($s) => (int) $s->id === (int) $article->id);
             $neighbour = fn ($s) => $s ? ['slug' => $s->slug, 'title' => $s->title] : null;
             $edition = $revision->edition_id ? ArticleEdition::query()->find($revision->edition_id) : null;
+            $labels = $this->labels($context);
+            $collection = $article->category->collection;
+            // The language of the text shown: the reader's, or the main one when no translation is published.
+            $contentLocale = $edition?->locale ?? $context->workspace->helpLocale();
 
             return [
                 'article_id' => $article->id,
@@ -119,8 +151,14 @@ class HelpCenter
                 // Earlier versions that also hold this guide, for the version picker.
                 'versions' => ArticleEdition::query()->where('article_id', $article->id)->whereNotNull('version_id')
                     ->whereNull('locale')->whereNotNull('published_revision_id')->pluck('version_id')->map(fn ($id) => (int) $id)->all(),
-                'collection' => ['slug' => $article->category->collection->slug, 'title' => $article->category->collection->title],
-                'category' => ['slug' => $article->category->slug, 'title' => $article->category->title],
+                'locale' => $contentLocale,
+                'translated' => $contentLocale === $context->locale,
+                // Languages with this guide in the current version, for hreflang links.
+                'languages' => $context->isCurrentVersion() ? [$context->workspace->helpLocale(), ...ArticleEdition::query()
+                    ->where('article_id', $article->id)->whereNull('version_id')->whereNotNull('locale')->whereNotNull('published_revision_id')
+                    ->whereIn('locale', $context->workspace->helpLocales())->orderBy('locale')->pluck('locale')->all()] : [],
+                'collection' => ['slug' => $collection->slug, 'title' => $labels['collection:'.$collection->id]['title'] ?? $collection->title],
+                'category' => ['slug' => $article->category->slug, 'title' => $labels['category:'.$article->category->id]['title'] ?? $article->category->title],
                 'previous' => $index === false ? null : $neighbour($siblings->get($index - 1)),
                 'next' => $index === false ? null : $neighbour($siblings->get($index + 1)),
             ];
@@ -176,19 +214,32 @@ class HelpCenter
     }
 
     /**
-     * Public articles only, whoever asks: the sitemap is for search engines.
+     * Public articles of the current version only, whoever asks: the sitemap
+     * is for search engines. Each published translation has its own entry.
      *
-     * @return list<array{slug: string, updated: ?string}>
+     * @return list<array{slug: string, updated: ?string, lang: ?string}>
      */
     public function sitemap(Workspace $workspace): array
     {
         $context = HelpContext::visitor($workspace);
 
-        return HelpCache::remember($context, 'sitemap', fn () => $this->shown($context)
-            ->orderBy('articles.id')
-            ->get(['articles.slug', 'articles.published_at'])
-            ->map(fn (Article $a) => ['slug' => $a->slug, 'updated' => $a->published_at?->toAtomString()])
-            ->all());
+        return HelpCache::remember($context, 'sitemap', function () use ($context, $workspace) {
+            $entries = $this->shown($context)->orderBy('articles.id')->get(['articles.slug', 'articles.published_at'])
+                ->map(fn (Article $a) => ['slug' => $a->slug, 'updated' => $a->published_at?->toAtomString(), 'lang' => null])
+                ->all();
+
+            $translations = ArticleEdition::query()->join('articles', 'articles.id', '=', 'article_editions.article_id')
+                ->whereIn('article_editions.article_id', $this->visible($context)->select('articles.id'))
+                ->whereNull('article_editions.version_id')->whereNotNull('article_editions.published_revision_id')
+                ->whereIn('article_editions.locale', array_slice($workspace->helpLocales(), 1))
+                ->orderBy('articles.id')->orderBy('article_editions.locale')
+                ->get(['articles.slug', 'article_editions.locale', 'article_editions.published_at']);
+            foreach ($translations as $t) {
+                $entries[] = ['slug' => $t->slug, 'updated' => $t->published_at?->toAtomString(), 'lang' => $t->locale];
+            }
+
+            return $entries;
+        });
     }
 
     public function visibleArticle(HelpContext $context, string $slug): ?Article
