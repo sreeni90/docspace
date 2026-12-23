@@ -48,7 +48,7 @@ At 360 px, from the keyboard-only browser pass (more, and 1280 px versions, in [
 | Component | Supported targets |
 | --- | --- |
 | PHP | 8.3 and 8.4 (web and CLI) |
-| Laravel | 13.48 (security fixes until March 17, 2028) |
+| Laravel | 13.49 (security fixes until March 17, 2028) |
 | Database | MySQL 8.4 or MariaDB 10.11, InnoDB, utf8mb4 |
 | Services | SMTP recommended, cron optional. No Redis, queue worker, daemon or Docker. |
 

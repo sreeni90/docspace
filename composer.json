@@ -20,7 +20,7 @@
     },
     "require": {
         "php": "^8.3",
-        "laravel/framework": "^13.48",
+        "laravel/framework": "^13.49",
         "laravel/tinker": "^3.0",
         "livewire/livewire": "^4.4",
         "symfony/html-sanitizer": "^7.4"
