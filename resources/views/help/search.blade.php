@@ -1,4 +1,4 @@
-<x-layouts.help :site="$site" :title="$term !== '' ? 'Search: '.$term : 'Search'" :term="$term">
+<x-layouts.help :site="$site" :context="$context" :title="$term !== '' ? 'Search: '.$term : 'Search'" :term="$term">
     <h1 class="mb-4 text-2xl font-semibold break-words">{{ $term !== '' ? 'Results for “'.$term.'”' : 'Search the help center' }}</h1>
     @if ($results === null)
         <p class="text-zinc-700 dark:text-zinc-300">Type at least two characters, or <a class="link" href="{{ route('help.home', $site->help_slug) }}">browse all categories</a>.</p>

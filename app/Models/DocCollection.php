@@ -44,8 +44,20 @@ class DocCollection extends Model
         $query->orderBy('position')->orderBy('id');
     }
 
+    public function isPrivate(): bool
+    {
+        return $this->visibility === 'private';
+    }
+
     public function scopePubliclyVisible(Builder $query): void
     {
-        $query->where('visibility', 'public')->whereNull('archived_at');
+        $query->visibleTo(false);
+    }
+
+    /** Unarchived, and public unless the reader belongs to the workspace (members and readers see private ones). */
+    public function scopeVisibleTo(Builder $query, bool $team): void
+    {
+        $query->whereNull('collections.archived_at')
+            ->when(! $team, fn (Builder $q) => $q->where('collections.visibility', 'public'));
     }
 }

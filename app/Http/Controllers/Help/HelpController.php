@@ -5,49 +5,82 @@ namespace App\Http\Controllers\Help;
 use App\Actions\Docs\RecordVote;
 use App\Http\Controllers\Controller;
 use App\Support\Docs\HelpCenter;
+use App\Support\Docs\HelpContext;
 use App\Support\Docs\SearchQuery;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
 
-/** The public help center. Unknown sites, hidden parents and drafts are all a plain 404. */
+/**
+ * The help center. Unknown sites, hidden parents and drafts are all a plain
+ * 404. Visitors see public collections; signed-in members and readers of the
+ * workspace also see private ones, on pages that are never cached by
+ * browsers or proxies and never indexed.
+ */
 class HelpController extends Controller
 {
     public function __construct(private HelpCenter $help) {}
 
-    public function home(string $site): View
+    private function context(Request $request, string $site): HelpContext
     {
-        $workspace = HelpCenter::site($site);
-
-        return view('help.home', ['site' => $workspace, 'tree' => $this->help->tree($workspace)]);
+        return HelpContext::for(HelpCenter::site($site), $request->user());
     }
 
-    public function collection(string $site, string $collection): View
+    public function home(Request $request, string $site): View
     {
-        $workspace = HelpCenter::site($site);
-        $item = collect($this->help->tree($workspace))->firstWhere('slug', $collection);
+        $context = $this->context($request, $site);
+
+        return view('help.home', ['site' => $context->workspace, 'context' => $context, 'tree' => $this->help->tree($context)]);
+    }
+
+    public function collection(Request $request, string $site, string $collection): View
+    {
+        $context = $this->context($request, $site);
+        $item = collect($this->help->tree($context))->firstWhere('slug', $collection);
         abort_unless($item, 404);
 
-        return view('help.collection', ['site' => $workspace, 'collection' => $item]);
+        return view('help.collection', ['site' => $context->workspace, 'context' => $context, 'collection' => $item]);
     }
 
     public function article(Request $request, string $site, string $slug): View
     {
-        $workspace = HelpCenter::site($site);
-        $page = $this->help->page($workspace, $slug);
+        $context = $this->context($request, $site);
+        $page = $this->help->page($context, $slug);
         abort_unless($page, 404);
 
         return view('help.article', [
-            'site' => $workspace,
+            'site' => $context->workspace,
+            'context' => $context,
             'page' => $page,
             'voted' => in_array($page['article_id'], $request->session()->get('help.voted', []), true),
         ]);
     }
 
-    public function search(Request $request, string $site): View
+    /** Sends a visitor to the sign-in page and back to the help center page they came from. */
+    public function signIn(Request $request, string $site): RedirectResponse
     {
         $workspace = HelpCenter::site($site);
+        $home = route('help.home', $workspace->help_slug);
+        $return = (string) $request->query('return', '');
+        // Only a path inside this help center; anything else returns to its home page.
+        $prefix = '/help/'.$workspace->help_slug;
+        $target = ($return === $prefix || str_starts_with($return, $prefix.'/') || str_starts_with($return, $prefix.'?')) && ! str_contains($return, '//') && ! str_contains($return, '\\')
+            ? url($return) : $home;
+
+        if ($request->user()) {
+            return redirect()->to($target)->setStatusCode(303);
+        }
+
+        $request->session()->put('url.intended', $target);
+
+        return redirect()->route('login')->setStatusCode(303);
+    }
+
+    public function search(Request $request, string $site): View
+    {
+        $context = $this->context($request, $site);
+        $workspace = $context->workspace;
         $data = $request->validate([
             'q' => ['nullable', 'string', 'max:'.(SearchQuery::MAX_LENGTH * 2)],
             'page' => ['nullable', 'integer', 'min:1', 'max:100'],
@@ -56,13 +89,14 @@ class HelpController extends Controller
         $results = null;
 
         if (mb_strlen($term) >= 2) {
-            $results = $this->help->search($workspace, $term, (int) ($data['page'] ?? 1))->withQueryString();
-            if ($results->total() === 0 && $results->currentPage() === 1) {
+            $results = $this->help->search($context, $term, (int) ($data['page'] ?? 1))->withQueryString();
+            // Only visitors' misses are kept, so team-only words stay out of the report.
+            if ($results->total() === 0 && $results->currentPage() === 1 && ! $context->team) {
                 $this->help->recordMiss($workspace, $term);
             }
         }
 
-        return view('help.search', ['site' => $workspace, 'term' => $term, 'results' => $results]);
+        return view('help.search', ['site' => $workspace, 'context' => $context, 'term' => $term, 'results' => $results]);
     }
 
     /**
@@ -71,8 +105,9 @@ class HelpController extends Controller
      */
     public function vote(Request $request, RecordVote $record, string $site, string $slug): RedirectResponse|Response
     {
-        $workspace = HelpCenter::site($site);
-        $article = $this->help->visibleArticle($workspace, $slug);
+        $context = $this->context($request, $site);
+        $workspace = $context->workspace;
+        $article = $this->help->visibleArticle($context, $slug);
         abort_unless($article, 404);
         $data = $request->validate([
             'revision_id' => ['required', 'integer'],

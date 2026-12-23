@@ -4,6 +4,7 @@ namespace Tests\Feature\Docs;
 
 use App\Models\SearchMiss;
 use App\Support\Docs\HelpCenter;
+use App\Support\Docs\HelpContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\BuildsDocs;
 use Tests\TestCase;
@@ -45,7 +46,7 @@ class SearchTest extends TestCase
         $this->publishedArticle($workspace, $category, 'Backups', 'How copies are made.');
         $this->publishedArticle($workspace, $category, 'Unrelated', 'Nothing here.');
 
-        $results = app(HelpCenter::class)->search($workspace, 'backups');
+        $results = app(HelpCenter::class)->search(HelpContext::visitor($workspace), 'backups');
         $this->assertSame(['Backups', 'All about restores', 'Getting started'], $results->getCollection()->pluck('title')->all());
         $this->assertSame([true, false, false], $results->getCollection()->pluck('title_match')->all());
 

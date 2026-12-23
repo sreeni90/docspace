@@ -4,8 +4,11 @@
         <a class="link" href="{{ route('docs.library', $workspace->slug) }}">Library</a>
         › {{ $article->category->collection->title }} › {{ $article->category->title }}
         · <strong>{{ $article->stateLabel() }}</strong>
-        @if ($article->isPublished() && $workspace->hasHelpCenter() && $article->category->isPublic())
+        @if ($article->isPublished() && $workspace->hasHelpCenter() && ! $article->category->collection->isArchived())
             · <a class="link" href="{{ route('help.article', [$workspace->help_slug, $article->slug]) }}">View live page</a>
+            @if ($article->category->isPrivate())
+                <span class="badge">Team only</span>
+            @endif
         @endif
     </p>
     <p class="mb-4 text-sm text-zinc-600 dark:text-zinc-400">

@@ -27,11 +27,13 @@ use Illuminate\Support\Facades\Route;
 // Public pages
 Route::view('/', 'public.home')->name('home');
 
-// Public help centers. Only published revisions in visible collections and categories are reachable.
+// Help centers. Only published revisions in visible collections and categories are reachable;
+// private ones only for signed-in members and readers of the workspace.
 Route::prefix('help/{site}')->where(['site' => '[a-z0-9-]+'])->middleware('help.headers')->name('help.')->group(function () {
     Route::get('/', [HelpController::class, 'home'])->name('home');
     Route::get('/search', [HelpController::class, 'search'])->middleware('throttle:help-search')->name('search');
     Route::get('/sitemap.xml', [HelpController::class, 'sitemap'])->name('sitemap');
+    Route::get('/sign-in', [HelpController::class, 'signIn'])->name('sign-in');
     Route::get('/c/{collection}', [HelpController::class, 'collection'])->name('collection');
     Route::get('/a/{slug}', [HelpController::class, 'article'])->name('article');
     Route::post('/a/{slug}/vote', [HelpController::class, 'vote'])->middleware('throttle:help-vote')->name('vote');

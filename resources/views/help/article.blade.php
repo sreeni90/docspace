@@ -1,4 +1,4 @@
-<x-layouts.help :site="$site" :title="$page['title']" :description="$page['description']">
+<x-layouts.help :site="$site" :context="$context" :title="$page['title']" :description="$page['description']" :private="$page['private']">
     <nav aria-label="Breadcrumb" class="mb-4 text-sm">
         <ol class="flex flex-wrap gap-1">
             <li><a class="link" href="{{ route('help.home', $site->help_slug) }}">Help center</a> ›</li>
@@ -10,6 +10,9 @@
     <div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_16rem]">
         <article>
             <h1 class="mb-2 text-3xl font-semibold break-words">{{ $page['title'] }}</h1>
+            @if ($page['private'])
+                <p class="mb-2 text-sm"><span class="badge">Team only</span> Only signed-in members and readers of this help center can see this guide.</p>
+            @endif
             @if ($page['updated'])
                 <p class="mb-6 text-sm text-zinc-600 dark:text-zinc-400">Updated <time datetime="{{ $page['updated'] }}">{{ \Illuminate\Support\Carbon::parse($page['updated'])->toFormattedDateString() }}</time></p>
             @endif

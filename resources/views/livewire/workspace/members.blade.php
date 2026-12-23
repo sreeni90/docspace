@@ -14,11 +14,12 @@
                 </div>
                 <div>
                     <label for="invite-role" class="block text-sm font-medium">Role</label>
-                    <select id="invite-role" wire:model="role" class="field-input">
+                    <select id="invite-role" wire:model="role" class="field-input" aria-describedby="invite-role-help">
                         @foreach ($roles as $item)
                             <option value="{{ $item }}">{{ ucfirst($item) }}</option>
                         @endforeach
                     </select>
+                    <p id="invite-role-help" class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">A reader can sign in to read private collections in the help center, and nothing else.</p>
                 </div>
             </div>
             <button type="submit" class="btn-primary mt-4">Send invitation</button>

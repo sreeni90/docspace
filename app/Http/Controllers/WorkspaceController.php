@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\Workspaces\CreateWorkspace;
 use App\Actions\Workspaces\DeleteWorkspace;
+use App\Enums\Role;
 use App\Http\Requests\WorkspaceRequest;
 use App\Models\Delivery;
 use App\Models\Workspace;
@@ -31,9 +32,17 @@ class WorkspaceController extends Controller
         return redirect()->route('workspaces.show', $workspace->slug)->with('status', 'Workspace created.')->setStatusCode(303);
     }
 
-    public function show(Request $request, CurrentWorkspace $current): View
+    public function show(Request $request, CurrentWorkspace $current): View|RedirectResponse
     {
         $workspace = $current->workspace;
+
+        // Readers have no workspace screens: send them to the help center they may read.
+        if ($current->role === Role::Reader) {
+            return $workspace->hasHelpCenter()
+                ? redirect()->route('help.home', $workspace->help_slug)
+                : view('workspaces.reader', ['workspace' => $workspace]);
+        }
+
         $this->authorize('view', $workspace);
 
         return view('workspaces.show', [

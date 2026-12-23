@@ -42,9 +42,20 @@ class Category extends Model
         $query->orderBy('position')->orderBy('id');
     }
 
+    /** Team only when the category or its collection is private. */
+    public function isPrivate(): bool
+    {
+        return $this->visibility === 'private' || $this->collection->isPrivate();
+    }
+
     public function scopePubliclyVisible(Builder $query): void
     {
-        $query->where('categories.visibility', 'public')
-            ->whereHas('collection', fn (Builder $c) => $c->publiclyVisible());
+        $query->visibleTo(false);
+    }
+
+    public function scopeVisibleTo(Builder $query, bool $team): void
+    {
+        $query->when(! $team, fn (Builder $q) => $q->where('categories.visibility', 'public'))
+            ->whereHas('collection', fn (Builder $c) => $c->visibleTo($team));
     }
 }

@@ -81,6 +81,12 @@ class Workspace extends Model
         return $this->help_title ?: $this->name.' Help';
     }
 
+    /** Members of any role, readers included, may read private collections in the help center. */
+    public function canReadPrivateHelp(?User $user): bool
+    {
+        return $user !== null && $this->roleOf($user) !== null;
+    }
+
     public function isOwner(User $user): bool
     {
         return (int) $this->owner_user_id === (int) $user->getKey();

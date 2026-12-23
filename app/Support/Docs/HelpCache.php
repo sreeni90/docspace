@@ -15,9 +15,10 @@ class HelpCache
 {
     public const TTL_SECONDS = 600;
 
-    public static function remember(Workspace $workspace, string $key, Closure $callback): mixed
+    /** Cached per audience (and later per version and language), so private pages never reach visitors. */
+    public static function remember(HelpContext $context, string $key, Closure $callback): mixed
     {
-        return Cache::remember(self::key($workspace, $key), self::TTL_SECONDS, $callback);
+        return Cache::remember(self::key($context->workspace, $context->cacheSegment().':'.$key), self::TTL_SECONDS, $callback);
     }
 
     public static function key(Workspace $workspace, string $key): string

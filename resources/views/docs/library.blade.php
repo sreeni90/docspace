@@ -2,7 +2,7 @@
     <section aria-labelledby="help-center" class="card mb-6">
         <h2 id="help-center" class="text-lg font-semibold">Public help center</h2>
         @if ($workspace->hasHelpCenter())
-            <p class="mt-1 text-sm text-zinc-700 dark:text-zinc-300">Live at <a class="link break-all" href="{{ route('help.home', $workspace->help_slug) }}">{{ route('help.home', $workspace->help_slug) }}</a>. Visitors see published articles in public collections and categories only.</p>
+            <p class="mt-1 text-sm text-zinc-700 dark:text-zinc-300">Live at <a class="link break-all" href="{{ route('help.home', $workspace->help_slug) }}">{{ route('help.home', $workspace->help_slug) }}</a>. Visitors see published articles in public collections and categories. Private ones are shown only to people who sign in as members or readers of this workspace; invite readers on the Members page.</p>
         @else
             <p class="mt-1 text-sm text-zinc-700 dark:text-zinc-300">The help center is offline. {{ $canManage ? 'Choose an address to publish it.' : 'A manager can choose an address to publish it.' }}</p>
         @endif

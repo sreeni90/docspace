@@ -4,7 +4,12 @@
     $workspace = $currentWorkspace ?? null;
     $role = $currentRole ?? null;
     $links = [];
-    if ($workspace) {
+    if ($workspace && $role === \App\Enums\Role::Reader) {
+        // Readers only read the help center.
+        if ($workspace->hasHelpCenter()) {
+            $links[] = ['Help center', route('help.home', $workspace->help_slug), false];
+        }
+    } elseif ($workspace) {
         $links[] = ['Overview', route('workspaces.show', $workspace->slug), request()->routeIs('workspaces.show')];
         $links[] = ['Docs', route('docs.library', $workspace->slug), request()->routeIs('docs.library', 'docs.articles.*')];
         $links[] = ['Members', route('workspaces.members', $workspace->slug), request()->routeIs('workspaces.members')];

@@ -100,15 +100,22 @@ class Article extends Model
     }
 
     /**
-     * The one rule for public visibility: a live article with a published
-     * revision, in a public category of a public, unarchived collection.
-     * Reader pages, navigation, search, sitemap and voting all use it.
+     * The one rule for help center visibility: a live article with a published
+     * revision, in a visible category of a visible, unarchived collection.
+     * Visitors see public categories of public collections only; signed-in
+     * workspace members and readers ($team) also see private ones. Reader
+     * pages, navigation, search, sitemap and voting all use it.
      */
-    public function scopePubliclyVisible(Builder $query, Workspace $workspace): void
+    public function scopeVisibleIn(Builder $query, Workspace $workspace, bool $team = false): void
     {
         $query->where('articles.workspace_id', $workspace->getKey())
             ->where('articles.state', self::PUBLISHED)
             ->whereNotNull('articles.published_revision_id')
-            ->whereHas('category', fn (Builder $c) => $c->publiclyVisible());
+            ->whereHas('category', fn (Builder $c) => $c->visibleTo($team));
+    }
+
+    public function scopePubliclyVisible(Builder $query, Workspace $workspace): void
+    {
+        $query->visibleIn($workspace, false);
     }
 }

@@ -11,6 +11,7 @@ use Symfony\Component\HttpFoundation\Response;
  * A strict content security policy for public help pages: only this site's
  * scripts and styles, images over HTTPS, no plugins, no framing. Article
  * HTML is already sanitized; this is a second line of defence.
+ * Pages for signed-in readers are never cached or indexed.
  */
 class HelpCenterHeaders
 {
@@ -29,6 +30,13 @@ class HelpCenterHeaders
             "form-action 'self'",
             "frame-ancestors 'none'",
         ]));
+
+        // A signed-in reader may be shown private collections: keep those pages
+        // out of shared caches, the browser's back-forward cache and search engines.
+        if ($request->user()) {
+            $response->headers->set('Cache-Control', 'no-store, private');
+            $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
+        }
 
         return $response;
     }
